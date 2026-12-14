@@ -39,15 +39,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
-      # The lockfile carries no "tar" for the Expo CLI, and it expects the tar 6 export shape. Serve the patched
-      # tar 7 through a small adapter that only this job sees.
-      - name: Provide tar for the Expo CLI
-        run: |
-          dir="$RUNNER_TEMP/tar-compat"
-          npm install --prefix "$dir" --no-audit --no-fund tar7@npm:tar@7.5.21
-          mkdir -p "$dir/node_modules/tar"
-          echo "const t = require('tar7'); module.exports = { extract: t.extract, create: t.create, list: t.list };" > "$dir/node_modules/tar/index.js"
-          echo "NODE_PATH=$dir/node_modules" >> "$GITHUB_ENV"
       - name: Generate the Android project
         working-directory: apps/mobile
         env:
@@ -63,7 +54,7 @@ jobs:
           set -euo pipefail
           BUILT="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           test -s "$BUILT"
-          APK="$RUNNER_TEMP/ERP-Mobile.apk"
+          APK="$RUNNER_TEMP/TROVA-ERP-Mobile.apk"
           cp "$BUILT" "$APK"
           VERSION=$(node -p "require('./apps/mobile/app.json').expo.version")
           TAG="mobile-v$VERSION"

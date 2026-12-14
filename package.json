@@ -19,14 +19,12 @@
     "db:up": "docker compose up -d postgres redis",
     "db:migrate": "npm run prisma:migrate --workspace @erp/api",
     "db:seed": "npm run prisma:seed --workspace @erp/api",
-    "dev:api": "npm run start:dev --workspace @erp/api"
+    "dev:api": "npm run start:dev --workspace @erp/api",
+    "postinstall": "node scripts/expo-tar-compat.cjs"
   },
   "overrides": {
     "@nestjs/common": "^11.2.12",
-    "tar": "^7.5.21",
-    "cross-spawn": "^7.0.6",
-    "@expo/cli": {
-      "tar": "^6.2.1"
-    }
+    "tar": "^7.5.24",
+    "cross-spawn": "^7.0.6"
   }
 }
