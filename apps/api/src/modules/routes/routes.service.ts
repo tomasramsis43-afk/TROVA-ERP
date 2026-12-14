@@ -5,6 +5,8 @@ import { ReferenceCacheService } from '../../common/cache/reference-cache.servic
 import { isReferencedError } from '../../common/utils/delete-guard';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { AuthUser } from '../../common/decorators/auth.decorators';
+import { assertOwnRep, repScope } from '../../common/rep-scope';
 import { toDate } from '../accounting/dto/journal.dto';
 import { CreateGeoAreaDto, CreateRouteDto, LogVisitDto, UpdateRouteDto, VisitQueryDto } from './dto/routes.dto';
 
@@ -147,6 +149,16 @@ export class RoutesService {
     await this.audit.record({ userId: actorId, action: 'SET_SEQUENCE', entity: 'Route', entityId: routeId, newData: { customers: customerIds.length } });
     await this.cache.invalidate(CACHE_NAMESPACES.routes);
     return { updated: customerIds.length };
+  }
+
+  /** HTTP entry point: a representative can only log their own visits; managers may log for anyone. */
+  async logVisitFor(dto: LogVisitDto, user: AuthUser) {
+    const scope = await repScope(this.prisma, user);
+    if (scope.restricted) {
+      assertOwnRep(scope, dto.representativeId ?? scope.repId);
+      return this.logVisit({ ...dto, representativeId: scope.repId }, user.id);
+    }
+    return this.logVisit(dto, user.id);
   }
 
   /** Logs (or corrects) the visit of a representative to a customer for a day: one record per representative, customer and day. */

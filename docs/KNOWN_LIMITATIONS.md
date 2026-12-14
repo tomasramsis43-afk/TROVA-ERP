@@ -9,6 +9,12 @@ This file lists limitations that still need validation or implementation. The ma
 - OS-level push notifications are not implemented; this requires a device-token endpoint and FCM/APNs configuration.
 - Local vehicle/van stock can be an estimate between sync operations; the server remains authoritative.
 
+## Visit plans
+
+- A representative sees a sent plan on the next sync; there is no push notification when the office sends or edits it.
+- "Today" for plans and visits is the server's UTC date, so between midnight and 02:00/03:00 Egypt time the phone still shows the previous day's plan.
+- One plan per representative per day; a cancelled plan is replaced (not kept) when a new plan is made for the same day. The audit log keeps the history.
+
 ## Web and financial workflows
 
 - Web document creation flows (invoices, orders, and POS) need a complete browser end-to-end pass.

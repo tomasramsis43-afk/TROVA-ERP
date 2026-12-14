@@ -28,6 +28,7 @@ import { CrmModule } from './modules/crm/crm.module';
 import { SearchModule } from './modules/search/search.module';
 import { RepresentativesModule } from './modules/representatives/representatives.module';
 import { RoutesModule } from './modules/routes/routes.module';
+import { VisitPlansModule } from './modules/visit-plans/visit-plans.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { TreasuryModule } from './modules/treasury/treasury.module';
@@ -65,6 +66,7 @@ import { UsersModule } from './modules/users/users.module';
     PurchasesModule,
     TreasuryModule,
     RoutesModule,
+    VisitPlansModule,
     VehiclesModule,
     RepresentativesModule,
     ReportsModule,

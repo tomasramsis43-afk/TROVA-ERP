@@ -11,6 +11,7 @@ import {
 import { CustomerLike, dayPart, displayMoney, longDate, splitRoute, todayISO } from '../core/fieldDay';
 import { topCustomersByBalance } from '../core/fieldDay';
 import { getMonthlyTarget } from '../core/target';
+import { TodayPlan, activePlan, planStops } from '../core/visitPlan';
 import { DaySummary, summarizeDay } from '../core/receipts';
 import { Customer, RepProfile, VisitToday, local, receiptsAll, receiptsForDate, store } from '../db/database';
 import { CustomerPrice, Product } from '../core/cart';
@@ -46,6 +47,7 @@ interface Loaded {
   stock: Map<string, string>;
   target: string | null;
   summary: DaySummary;
+  plan: TodayPlan | null;
 }
 
 const money = (v: string | null | undefined) => displayMoney(v);
@@ -80,9 +82,9 @@ export function TodayScreen({
   const load = useCallback(async () => {
     const date = todayISO();
     try {
-      const [rep, cs, vs, receipts, allR, ob, products, prices, stock] = await Promise.all([
+      const [rep, cs, vs, receipts, allR, ob, products, prices, stock, plan] = await Promise.all([
         local.rep(), local.customers(), local.visitsToday(), receiptsForDate(date),
-        receiptsAll(), store.loadOutbox(), local.products(), local.prices(), local.vanStock(),
+        receiptsAll(), store.loadOutbox(), local.products(), local.prices(), local.vanStock(), local.todayPlan(),
       ]);
       // Server-owned target wins when present; otherwise fall back to the local value (offline/legacy installs).
       const target = (rep?.monthlyTarget ?? null) || (await getMonthlyTarget(date.slice(0, 7)));
@@ -101,6 +103,7 @@ export function TodayScreen({
         stock,
         target,
         summary: summarizeDay(receipts, date),
+        plan: activePlan(plan, date),
       });
       setError(false);
     } catch {
@@ -127,6 +130,7 @@ export function TodayScreen({
   const series = useMemo(() => data ? salesByHour(data.allReceipts, date, 8) : [], [data, date]);
   const route = useMemo(() => data ? splitRoute(data.customers as CustomerLike[], data.visits) : null, [data]);
   const upcoming = route?.pending.slice(0, 4) ?? [];
+  const plan = useMemo(() => data ? planStops(data.plan, data.customers, data.visits) : null, [data]);
   const topCustomers = useMemo(() => data ? topCustomersByBalance(data.customers as CustomerLike[], 3) : [], [data]);
   const offline = net.isConnected === false;
   const syncLabel = offline ? t('offline') : (kpis?.pendingOps ?? 0) > 0 ? `${kpis?.pendingOps} ${t('pending')}` : t('allSynced');
@@ -184,6 +188,46 @@ export function TodayScreen({
           {kpis.hasYesterday ? `${kpis.salesDelta.startsWith('-') ? '' : '+'}${money(kpis.salesDelta)} ${t('vsYesterday')} (${kpis.salesDeltaPercent}%)` : t('noYesterday')}
         </Text>
       </View>
+
+      {plan && data.plan ? (
+        <View style={st.card}>
+          <View style={st.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.cardTitle}>{t('planTitle')}</Text>
+              <Text style={st.cardSub}>{t('planFromOffice')} · {plan.done} / {plan.total}</Text>
+            </View>
+            <View style={st.percentChip}><Text style={st.percentText}>{plan.percent}%</Text></View>
+          </View>
+          <View style={st.track}><View style={[st.fill, { width: `${plan.percent}%` }]} /></View>
+          {data.plan.notes ? <Text style={[st.meta, { marginTop: 8 }]}>{data.plan.notes}</Text> : null}
+          {plan.stops.map((stop) => {
+            const name = stop.customer ? pick((stop.customer as Customer).nameAr, (stop.customer as Customer).nameEn) : t('planUnknownCustomer');
+            const meta = [t(`purpose${stop.purpose}` as Parameters<typeof t>[0]), stop.timeWindow].filter(Boolean).join(' · ');
+            return (
+              <Pressable
+                key={stop.customerId}
+                style={st.visit}
+                disabled={!stop.customer}
+                onPress={() => (stop.done ? onCustomer(stop.customerId) : onVisit(stop.customerId))}
+                accessibilityRole="button"
+                accessibilityLabel={`${stop.sequence}. ${name}. ${meta}${stop.done ? `. ${t('planDone')}` : ''}`}
+              >
+                <View style={[st.avatar, stop.done ? { backgroundColor: c.successSoft } : null]}>
+                  {stop.done
+                    ? <Ionicons name="checkmark" size={16} color={c.primary} />
+                    : <Text style={st.avatarText}>{stop.sequence}</Text>}
+                </View>
+                <View style={st.visitMain}>
+                  <Text style={[st.visitName, stop.done ? { color: c.sub } : null]} numberOfLines={1}>{name}</Text>
+                  <Text style={st.visitMeta} numberOfLines={1}>{meta}</Text>
+                  {stop.note ? <Text style={st.visitMeta} numberOfLines={2}>{stop.note}</Text> : null}
+                </View>
+                <Text style={st.sectionLink}>{stop.done ? t('planDone') : t('planStart')}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       <View style={st.kpiGrid}>
         <Kpi icon="cash-outline" label={t('cashSales')} value={money(kpis.cashSales)} st={st} c={c} />

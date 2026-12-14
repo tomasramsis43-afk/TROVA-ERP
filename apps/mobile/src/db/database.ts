@@ -10,6 +10,7 @@ import { CustomerPrice, Product } from '../core/cart';
 import { OutboxItem, ServerResult } from '../core/outbox';
 import { Receipt, pruneReceipts } from '../core/receipts';
 import { Snapshot, SyncStore } from '../sync/syncEngine';
+import { TodayPlan } from '../core/visitPlan';
 
 export interface Customer {
   id: string;
@@ -149,7 +150,7 @@ export const store: SyncStore = {
         const waiting = await d.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM outbox WHERE status = 'PENDING'");
         if ((waiting?.n ?? 0) > 0) return;
         const put = (key: string, value: unknown) => d.runAsync('INSERT OR REPLACE INTO snapshot (key, value) VALUES (?, ?)', [key, JSON.stringify(value ?? null)]);
-        for (const key of ['representative', 'customers', 'customerPrices', 'vanStock', 'visitsToday', 'serverTime']) await put(key, s[key]);
+        for (const key of ['representative', 'customers', 'customerPrices', 'vanStock', 'visitsToday', 'todayPlan', 'serverTime']) await put(key, s[key]);
         if (s.productsMode === 'DELTA') {
           const row = await d.getFirstAsync<{ value: string }>("SELECT value FROM snapshot WHERE key = 'products'");
           const current = row ? (JSON.parse(row.value) as Product[] | null) ?? [] : [];
@@ -233,6 +234,8 @@ export const local = {
   lastSync: () => read<string | null>('serverTime', null),
   /** Today's visits as of the last successful sync; an older install simply has none. */
   visitsToday: () => read<VisitToday[]>('visitsToday', []),
+  /** The plan the office sent for the day of the last sync (null when none; check its date before showing it). */
+  todayPlan: () => read<TodayPlan | null>('todayPlan', null),
   async vanStock(): Promise<Map<string, string>> {
     const rows = await read<{ productId: string; quantity: string }[]>('vanStock', []);
     return new Map(rows.map((r) => [r.productId, r.quantity]));

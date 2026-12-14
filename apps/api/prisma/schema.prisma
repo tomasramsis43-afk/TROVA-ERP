@@ -515,6 +515,7 @@ model Customer {
   prices CustomerPrice[]
   salesInvoices SalesInvoice[]
   visits        RouteVisit[]
+  visitPlanItems VisitPlanItem[]
 
   @@index([nameAr])
   @@index([regionId])
@@ -1425,6 +1426,63 @@ model RouteVisit {
   @@index([organizationId])
 }
 
+enum VisitPlanStatus {
+  DRAFT
+  SENT
+  CANCELLED
+}
+
+enum VisitPurpose {
+  MAINTENANCE
+  INSTALLATION
+  COLLECTION
+  SALE
+  COMPLAINT
+  FOLLOW_UP
+}
+
+/// A dated list of customers that the office (customer service / sales) prepares for one representative and sends to their phone.
+model VisitPlan {
+  id               String          @id @default(uuid())
+  planDate         DateTime        @db.Date
+  representativeId String
+  status           VisitPlanStatus @default(DRAFT)
+  notes            String?
+  createdById      String
+  sentAt           DateTime?
+  sentById         String?
+  cancelledAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  representative Representative  @relation(fields: [representativeId], references: [id])
+  items          VisitPlanItem[]
+  organizationId String?         @default(dbgenerated("default_org_id()"))
+
+  @@unique([representativeId, planDate])
+  @@index([planDate, status])
+  @@index([organizationId])
+}
+
+/// One stop of a visit plan. Whether it was done is read from RouteVisit (same representative, customer and day).
+model VisitPlanItem {
+  id         String       @id @default(uuid())
+  planId     String
+  customerId String
+  sequence   Int
+  purpose    VisitPurpose @default(MAINTENANCE)
+  timeWindow String?
+  note       String?
+
+  plan           VisitPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  customer       Customer  @relation(fields: [customerId], references: [id])
+  organizationId String?   @default(dbgenerated("default_org_id()"))
+
+  @@unique([planId, customerId])
+  @@index([customerId])
+  @@index([organizationId])
+}
+
 model Vehicle {
   id              String    @id @default(uuid())
   plateNumber     String    @unique
@@ -1468,6 +1526,7 @@ model Representative {
   closings         RepClosing[]
   commissionRules  CommissionRule[]
   commissionEntries CommissionEntry[]
+  visitPlans        VisitPlan[]
   visits           RouteVisit[]
   organizationId String? @default(dbgenerated("default_org_id()"))
   @@index([organizationId])

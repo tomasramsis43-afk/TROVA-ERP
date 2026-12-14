@@ -42,7 +42,7 @@ export class RoutesController {
   @Post('routes/visits')
   @RequirePermissions('routes:log_visit')
   logVisit(@Body() dto: LogVisitDto, @CurrentUser() u: AuthUser) {
-    return this.routes.logVisit(dto, u.id);
+    return this.routes.logVisitFor(dto, u);
   }
 
   @Get('routes/visits')

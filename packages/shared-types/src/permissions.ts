@@ -19,6 +19,7 @@ export const RESOURCES = [
   'representatives',
   'vehicles',
   'routes',
+  'visit_plans',
   'hr',
   'reports',
   'settings',

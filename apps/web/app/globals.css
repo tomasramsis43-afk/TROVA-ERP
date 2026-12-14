@@ -1119,3 +1119,18 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .dock-btn { min-width: 48px; height: 46px; }
   .dock-label { display: none; }
 }
+
+/* ------------------------------------------------------------ visit plans */
+.plan-stops { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 8px; }
+.plan-stop { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.plan-stop-n { flex: 0 0 28px; block-size: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--primary-soft); color: var(--primary); }
+.plan-stop-main { flex: 1; min-width: 0; }
+.plan-stop-fields { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(110px, .8fr) minmax(160px, 1.6fr); gap: 8px; margin-block-start: 8px; }
+.plan-stop-actions { display: flex; gap: 4px; }
+.plan-progress { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.plan-progress-bar { inline-size: 90px; block-size: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.plan-progress-bar > span { display: block; block-size: 100%; background: var(--ok); border-radius: inherit; }
+@media (max-width: 720px) {
+  .plan-stop { flex-wrap: wrap; }
+  .plan-stop-fields { grid-template-columns: 1fr; }
+}

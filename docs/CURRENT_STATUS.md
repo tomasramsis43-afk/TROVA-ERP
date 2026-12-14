@@ -85,6 +85,14 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Visit plans, login redesign and CI fix — 2026-12-14 (branch `feat/finish-trova`)
+
+- **Visit plans (customer service → representative):** new model `VisitPlan`/`VisitPlanItem` (migration `0047_visit_plans`), permission resource `visit_plans` (customer service and sales manager: view/create/update/cancel; representative: view own sent plans), API module `visit-plans` (`GET/POST /visit-plans`, `GET/PUT /visit-plans/:id`, `POST /visit-plans/:id/send`, `POST /visit-plans/:id/cancel`, `GET /visit-plans/representatives`). `GET /sync/pull` now returns `todayPlan` and adds the plan's customers to the phone's list. Web page `/visit-plans`; the mobile Today screen shows the plan with per-stop progress. A stop is done when a `RouteVisit` exists for the same representative, customer and day.
+- **Gap closed:** `POST /routes/visits` now forces a representative's own profile; a representative can no longer log a visit in another representative's name.
+- **Login:** animated water-filter scene on the web login and an animated filter header on the mobile login; both respect reduced-motion settings.
+- **CI:** jobs fail in seconds with "recent account payments have failed or your spending limit needs to be increased": a GitHub billing block, not a code failure. The critical `tar` audit finding was fixed with tar 7.5.24 plus `scripts/expo-tar-compat.cjs`.
+- **Checks run locally:** `npm run typecheck` and `npm run lint` passed; `npm test` against a fresh disposable PostgreSQL: API 551/551, mobile 146, web 16, packages 24; `prisma migrate diff --exit-code` reported no difference; `npm run audit:web-api` 0 unmatched; web production build passed. The visit-plan web flow (create, send, detail) was exercised in a browser against a local API. Not yet checked on a physical phone.
+
 ## Maintenance rules
 
 - Update this page only after checks have actually been run; include the date, exact workflow/commands, and pass/fail outcome.
