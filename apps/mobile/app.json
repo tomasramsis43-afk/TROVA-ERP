@@ -24,7 +24,10 @@
     },
     "extra": {
       "allowHttp": true,
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "c8e17f2c-e624-4106-b752-6e0b61f0ca60"
+      }
     },
     "plugins": [
       "expo-sqlite",
