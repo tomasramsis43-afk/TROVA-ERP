@@ -24,7 +24,11 @@
       "policy": "appVersion"
     },
     "extra": {
-      "apiUrl": "https://erp-api-r2xv.onrender.com/api/v1"
+      "apiUrl": "https://erp-api-r2xv.onrender.com/api/v1",
+      "allowHttp": true,
+      "eas": {
+        "projectId": "07b853fb-bcd4-4a8b-9a2b-8231ff48f3b3"
+      }
     },
     "plugins": [
       "expo-sqlite",
