@@ -1,3 +1,5 @@
+> **Archived.** This FTC2 theme was replaced in December 2026 by the current TROVA ERP look (see `docs/design/BRAND_GUIDE.md`). Its preview images were removed.
+
 # ثيم FTC2 المطبَّق على ERP
 
 تم تطبيق الهوية البصرية المستخرجة من برنامج **FTC2** (هوية "نبض") على واجهة النظام:

@@ -8,7 +8,7 @@ This document is the map for navigating the monorepo. It describes the current l
 |---|---|---|
 | `apps/api` | NestJS API, business modules, Prisma schema and migrations | Backend is authoritative for validation, permissions, tenant/branch scope, and financial posting |
 | `apps/web` | Next.js web application | Route segments live under `app/`; shared UI and data helpers live under `components/` and `lib/` |
-| `apps/mobile` | Expo / React Native field application | Active application source is under `src/`; `prototype/` is archived design reference at `docs/design/prototypes/mobile-phase1.html`, not an application entry point |
+| `apps/mobile` | Expo / React Native field application | Application source is under `src/`; `app.json` plus `app.config.js` define the Expo build. The early prototype is kept only as design reference at `docs/design/prototypes/mobile-phase1.html` |
 | `desktop` | Electron desktop wrapper | Separate package with its own `package.json` and lockfile; it is not part of the root npm workspaces |
 | `packages/accounting-engine` | Decimal arithmetic and journal invariants | Keep financial calculations deterministic; do not use JS floating-point arithmetic for money |
 | `packages/shared-types` | Shared permissions and types | Keep API/web/mobile contracts aligned |
