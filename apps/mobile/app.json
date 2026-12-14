@@ -1,14 +1,13 @@
 {
   "expo": {
-    "name": "ERP Field",
-    "slug": "erp-field",
+    "name": "TROVA ERP",
+    "slug": "trova-erp",
     "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "supportsRtl": true,
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.tomasramsis.erp",
+      "bundleIdentifier": "com.tomasramsis.trovaerp",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -17,18 +16,15 @@
       }
     },
     "android": {
-      "package": "com.tomasramsis.erp",
+      "package": "com.tomasramsis.trovaerp",
       "versionCode": 1
     },
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "extra": {
-      "apiUrl": "https://erp-api-r2xv.onrender.com/api/v1",
       "allowHttp": true,
-      "eas": {
-        "projectId": "07b853fb-bcd4-4a8b-9a2b-8231ff48f3b3"
-      }
+      "supportsRTL": true
     },
     "plugins": [
       "expo-sqlite",
@@ -44,7 +40,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow ERP Field to use the camera to scan product barcodes."
+          "cameraPermission": "Allow TROVA ERP to use the camera to scan product barcodes."
         }
       ]
     ],

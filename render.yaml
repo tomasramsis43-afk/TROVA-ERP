@@ -2,7 +2,7 @@
 # The database lives on Neon; paste its connection string when Render asks for DATABASE_URL.
 services:
   - type: web
-    name: erp-api
+    name: trova-erp-api
     runtime: docker
     region: frankfurt
     plan: free
@@ -31,7 +31,7 @@ services:
         value: 'false' # disables the SYSTEM_ADMIN cross-tenant header (x-tenant-mode: all)
 
   - type: web
-    name: erp-web
+    name: trova-erp-web
     runtime: docker
     region: frankfurt
     plan: free
@@ -40,4 +40,4 @@ services:
     autoDeploy: true
     envVars:
       - key: API_URL
-        sync: false # https://<your erp-api service>.onrender.com/api/v1
+        sync: false # https://<your trova-erp-api service>.onrender.com/api/v1

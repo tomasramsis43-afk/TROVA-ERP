@@ -79,6 +79,12 @@ Checks run on this branch: web `typecheck`, web tests (16 passed), `audit:web-ap
 
 Seen during that run and not changed (it happens on the login page, before this change): the service worker registration is redirected to the login page, and `GET /api/auth/me` returns 404.
 
+## Product name TROVA ERP and mobile build fix — 2026-12-14 (branch `feat/hospital-look`)
+
+The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and login, the mobile app name, the desktop client, release titles and the Render service names (`trova-erp-api`, `trova-erp-web`) now use it. The Android/iOS identifier is `com.tomasramsis.trovaerp`. The mobile app no longer points at the original project's API: the server address is typed on the login screen until this project has its own deployed API; the desktop client shows its offline page until a web address is configured.
+
+The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
+
 ## Maintenance rules
 
 - Update this page only after checks have actually been run; include the date, exact workflow/commands, and pass/fail outcome.

@@ -6,7 +6,7 @@ import { PwaRegister } from '@/components/PwaRegister';
 
 export const metadata: Metadata = {
   manifest: '/manifest.json',
-  title: 'نظام الإدارة | ERP',
+  title: 'TROVA ERP',
   description: 'نظام محاسبي وإداري متكامل لشركات التوزيع: مبيعات، مشتريات، مخزون، خزينة، مناديب، وتقارير مالية',
 };
 

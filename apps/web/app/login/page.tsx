@@ -67,8 +67,8 @@ export default function LoginPage() {
             <Icon name="chart" size={23} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 17 }}>{tr('نظام الإدارة المتكامل', 'Business Suite')}</div>
-            <div style={{ fontSize: 11.5, color: '#9db0d4' }}>ERP · {tr('توزيع وتجارة', 'Distribution & trade')}</div>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>TROVA ERP</div>
+            <div style={{ fontSize: 11.5, color: '#9db0d4' }}>{tr('توزيع وتجارة', 'Distribution & trade')}</div>
           </div>
         </div>
 

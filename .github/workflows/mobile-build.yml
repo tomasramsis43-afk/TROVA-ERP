@@ -72,6 +72,6 @@ jobs:
           else
             gh release create "$TAG" "$APK" \
               --target "$GITHUB_SHA" \
-              --title "ERP Mobile (Representative) $VERSION" \
+              --title "TROVA ERP Mobile (Representative) $VERSION" \
               --notes "Installable Android APK built from main"
           fi

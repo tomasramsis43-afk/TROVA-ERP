@@ -323,7 +323,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Icon name="chart" size={21} />
           </div>
           <div>
-            <div className="brand-text">{tr('نظام ERP', 'ERP')}</div>
+            <div className="brand-text">{'TROVA ERP'}</div>
             <div className="brand-sub">{tr('إدارة الأعمال والتوزيع', 'Business and distribution')}</div>
           </div>
         </div>
@@ -373,7 +373,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="main-wrap">
         <header className="topbar">
           <div>
-            <div className="topbar-title">{title ? tr(title.ar, title.en) : tr('نظام الإدارة', 'Business Suite')}</div>
+            <div className="topbar-title">{title ? tr(title.ar, title.en) : 'TROVA ERP'}</div>
             <Breadcrumbs
               items={[
                 { label: tr('الرئيسية', 'Home'), href: '/dashboard' },

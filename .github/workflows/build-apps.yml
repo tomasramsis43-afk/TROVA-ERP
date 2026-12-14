@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "API address, e.g. https://erp-api-r2xv.onrender.com/api/v1"
+        description: "API address, e.g. https://trova-erp-api.onrender.com/api/v1"
         required: true
       web_url:
-        description: "Web address, e.g. https://erp-web-xxxx.onrender.com"
+        description: "Web address, e.g. https://trova-erp-web.onrender.com"
         required: true
       tag:
         description: "Release tag"
@@ -48,9 +48,9 @@ jobs:
       - name: Build the APK (debug-signed, for testing)
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease --no-daemon
-      - run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk ERP-Field.apk
+      - run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk TROVA-ERP.apk
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: ERP-Field.apk }
+        with: { name: apk, path: TROVA-ERP.apk }
 
   windows:
     runs-on: windows-latest
@@ -79,6 +79,6 @@ jobs:
       - name: Publish a GitHub release with both files
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "${{ inputs.tag }}" apk/ERP-Field.apk exe/*.exe \
-            --repo "${{ github.repository }}" --title "ERP apps ${{ inputs.tag }}" \
+          gh release create "${{ inputs.tag }}" apk/TROVA-ERP.apk exe/*.exe \
+            --repo "${{ github.repository }}" --title "TROVA ERP apps ${{ inputs.tag }}" \
             --notes "Android APK (debug-signed, for testing) and Windows portable EXE."

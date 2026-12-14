@@ -1,6 +1,6 @@
 # Visual Identity and UI Style Guide
 
-> This document defines the existing visual direction only. The product name, wordmark, and final brand identity are intentionally unspecified and must not be invented by contributors.
+> The product name is **TROVA ERP** (selected by the owner on 2026-12-14). A logo or wordmark has not been designed yet and must not be invented by contributors.
 
 ## 1. Visual direction
 
@@ -31,7 +31,7 @@ The current interface follows the owner's hospital application look: one blue ac
 
 The CSS tokens in `apps/web/app/globals.css` are the implementation source of truth. Do not duplicate token values in page-level styles.
 
-This guide does not assign a product name, logo, or wordmark. Any future naming or identity decision must be explicitly confirmed by the repository owner before implementation.
+The product name is TROVA ERP; write it exactly so. No logo or wordmark exists yet; any such identity decision must be explicitly confirmed by the repository owner before implementation.
 
 ## 4. Voice and tone (UI copy)
 
@@ -88,4 +88,4 @@ No third theme ships by default. Alternative palettes remain proposals until exp
 - [ ] Arabic typography and RTL are correct.
 - [ ] Accent colors are restrained.
 - [ ] Light and dark themes are both intentional.
-- [ ] No unapproved product name or wordmark has been introduced.
+- [ ] The product name appears only as «TROVA ERP»; no unapproved wordmark has been introduced.

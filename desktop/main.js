@@ -12,16 +12,18 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
-    title: 'ERP',
+    title: 'TROVA ERP',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   Menu.setApplicationMenu(null);
-  win.loadURL(target);
+  // No address configured yet (set ERP_WEB_URL or config.json at build time): show the offline page instead of a blank window.
+  if (target) win.loadURL(target);
+  else win.loadFile(path.join(__dirname, 'offline.html'));
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => {
     if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'));
   });
-  // Links to other sites open in the normal browser, never inside the ERP window.
+  // Links to other sites open in the normal browser, never inside the TROVA ERP window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };

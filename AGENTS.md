@@ -2,7 +2,7 @@
 
 This repository contains an ERP monorepo with a Next.js web application, NestJS API, Expo mobile application, Electron desktop wrapper, and shared TypeScript packages.
 
-**Product naming is intentionally unspecified in this repository.** Do not invent, reintroduce, or substitute a product/brand name. Refer to it as the ERP project unless the owner explicitly selects a name.
+**The product name is TROVA ERP**, selected by the owner on 2026-12-14. Use exactly this name; do not invent, abbreviate differently, or substitute another product/brand name. Internal package scopes (`@erp/*`) and database names keep their technical names.
 
 All agents must follow these rules and the maintained technical/design documentation.
 
