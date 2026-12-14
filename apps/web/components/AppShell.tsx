@@ -159,6 +159,32 @@ const NAV: NavGroup[] = [
   },
 ];
 
+/** Bottom dock shortcuts (the full menu stays one tap away under «الكل»). Only items the user may open are shown. */
+const DOCK: { href: string; ar: string; en: string }[] = [
+  { href: '/dashboard', ar: 'الرئيسية', en: 'Home' },
+  { href: '/sales', ar: 'المبيعات', en: 'Sales' },
+  { href: '/customers', ar: 'العملاء', en: 'Customers' },
+  { href: '/crm', ar: 'الخدمة', en: 'Service' },
+  { href: '/inventory', ar: 'المخزون', en: 'Stock' },
+  { href: '/representatives', ar: 'المناديب', en: 'Reps' },
+  { href: '/treasury', ar: 'الخزينة', en: 'Cash' },
+  { href: '/accounting/journal', ar: 'المحاسبة', en: 'Accounts' },
+  { href: '/reports', ar: 'التقارير', en: 'Reports' },
+];
+const NAV_ITEMS: NavItem[] = NAV.flatMap((g) => g.items);
+
+/** How many dock shortcuts fit: fewer on narrow screens. Starts small so server and first client render agree. */
+function useDockCount(): number {
+  const [count, setCount] = useState(4);
+  useEffect(() => {
+    const fit = () => setCount(window.innerWidth >= 1100 ? 9 : window.innerWidth >= 820 ? 6 : window.innerWidth >= 520 ? 4 : 3);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+  return count;
+}
+
 const TITLES: { prefix: string; ar: string; en: string }[] = [
   { prefix: '/dashboard', ar: 'لوحة التحكم', en: 'Dashboard' },
   { prefix: '/sales/orders', ar: 'عروض وأوامر البيع', en: 'Quotes & orders' },
@@ -221,13 +247,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [navQ, setNavQ] = useState('');
 
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [open]);
+  const dockCount = useDockCount();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -269,6 +301,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [activeGroup?.ar, path]);
 
+  const dockItems = DOCK.map((d) => ({ d, item: NAV_ITEMS.find((i) => i.href === d.href) }))
+    .filter((x): x is { d: (typeof DOCK)[number]; item: NavItem } => !!x.item && !!me && (!x.item.perm || can(me, x.item.perm)))
+    .slice(0, dockCount);
+
   const title = TITLES.filter((t) => path.startsWith(t.prefix)).sort((a, b) => b.prefix.length - a.prefix.length)[0];
   const roleLabel = me?.roles?.[0] ? roleText(me.roles[0], tr) : '';
 
@@ -281,42 +317,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <a className="skip-link" href="#main-content">{tr('تخطي إلى المحتوى', 'Skip to content')}</a>
       <div className={`side-overlay${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
-      <aside className={`sidebar${open ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
+      <aside className={`sidebar${open ? ' open' : ''}`} id="app-menu" aria-label={tr('القائمة الكاملة', 'Full menu')}>
         <div className="side-brand">
           <div className="brand-mark">
             <Icon name="chart" size={21} />
           </div>
           <div>
             <div className="brand-text">{tr('نظام ERP', 'ERP')}</div>
-            <div className="brand-sub">{tr('إدارة الأعمال والتوزيع', 'BUSINESS MANAGEMENT')}</div>
+            <div className="brand-sub">{tr('إدارة الأعمال والتوزيع', 'Business and distribution')}</div>
           </div>
-          <button type="button" className="icon-btn sidebar-collapse" onClick={() => setCollapsed((value) => !value)} title={collapsed ? tr('توسيع القائمة', 'Expand sidebar') : tr('تصغير القائمة', 'Collapse sidebar')} aria-label={collapsed ? tr('توسيع القائمة', 'Expand sidebar') : tr('تصغير القائمة', 'Collapse sidebar')}>
-            <Icon name={collapsed ? 'chevron-end' : 'chevron-start'} size={15} />
-          </button>
         </div>
         <div className="side-scroll">
-          {!collapsed ? (
-            <div className="nav-search">
-              <SearchInput value={navQ} onChange={setNavQ} placeholder={tr('ابحث في القائمة…', 'Filter menu…')} />
-            </div>
-          ) : null}
+          <div className="nav-search">
+            <SearchInput value={navQ} onChange={setNavQ} placeholder={tr('ابحث في القائمة…', 'Filter menu…')} />
+          </div>
           {filteredNav.length === 0 ? (
             <div className="nav-empty">{tr('لا نتائج', 'No matches')}</div>
           ) : null}
           {filteredNav.map((group) => {
-            const expanded = collapsed || !!navQ.trim() || expandedGroups.includes(group.ar);
+            const expanded = !!navQ.trim() || expandedGroups.includes(group.ar);
             return (
               <div className="nav-group" key={group.ar}>
                 <button type="button" className="nav-group-title" onClick={() => setExpandedGroups((current) => current.includes(group.ar) ? current.filter((name) => name !== group.ar) : [...current, group.ar])} aria-expanded={expanded} title={tr(group.ar, group.en)}>
                   <span>{tr(group.ar, group.en)}</span>
-                  {!collapsed ? <Icon name={expanded ? 'chevron-down' : 'chevron-end'} size={13} /> : null}
+                  <Icon name={expanded ? 'chevron-down' : 'chevron-end'} size={13} />
                 </button>
                 {expanded ? (
                   <div className="nav-group-items">
                     {group.items.map((item) => {
                       const active = isNavItemActive(item);
                       return (
-                        <Link key={item.href} href={item.href} className={`nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} title={collapsed ? tr(item.ar, item.en) : undefined}>
+                        <Link key={item.href} href={item.href} className={`nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
                           <Icon name={item.icon} />
                           <span>{tr(item.ar, item.en)}</span>
                         </Link>
@@ -341,9 +372,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="main-wrap">
         <header className="topbar">
-          <button className="icon-btn menu-toggle" onClick={() => setOpen(true)} aria-label="القائمة">
-            <Icon name="menu" />
-          </button>
           <div>
             <div className="topbar-title">{title ? tr(title.ar, title.en) : tr('نظام الإدارة', 'Business Suite')}</div>
             <Breadcrumbs
@@ -401,6 +429,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </header>
         <main className="content" id="main-content">{children}</main>
+      </div>
+
+      <div className="dock">
+        <nav className="dock-inner" aria-label={tr('تنقل سريع', 'Quick navigation')}>
+          <button type="button" className="dock-btn dock-search" aria-label={tr('بحث سريع', 'Quick search')} onClick={() => { setOpen(false); setSearchOpen(true); }}>
+            <Icon name="search" size={17} />
+            <span className="lbl">{tr('بحث', 'Search')}</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <span className="dock-sep" />
+          {dockItems.map(({ d, item }) => (
+            <Link key={d.href} href={d.href} className="dock-btn" aria-label={tr(item.ar, item.en)} aria-current={isNavItemActive(item) ? 'page' : undefined}>
+              <Icon name={item.icon} size={20} />
+              <span className="dock-label" aria-hidden="true">{tr(d.ar, d.en)}</span>
+            </Link>
+          ))}
+          <span className="dock-sep" />
+          <button type="button" className="dock-btn" aria-label={tr('كل الأقسام', 'All sections')} aria-expanded={open} aria-controls="app-menu" onClick={() => setOpen((o) => !o)}>
+            <Icon name="menu" size={20} />
+            <span className="dock-label" aria-hidden="true">{tr('الكل', 'All')}</span>
+          </button>
+        </nav>
       </div>
 
       <QuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} canSearchEmployees={!!me && can(me, 'hr:view')} />
