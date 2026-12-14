@@ -27,7 +27,8 @@
       "supportsRTL": true,
       "eas": {
         "projectId": "c8e17f2c-e624-4106-b752-6e0b61f0ca60"
-      }
+      },
+      "apiUrl": "https://trova-erp-api.onrender.com/api/v1"
     },
     "plugins": [
       "expo-sqlite",

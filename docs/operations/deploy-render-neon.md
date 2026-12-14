@@ -39,6 +39,20 @@ branch (`main`). To deploy a feature branch such as `feature/complete-financial-
 Do not run `prisma db push`, seed resets, or manual SQL against the production Neon database to work around a
 P3009 failure: use the branch's idempotent migrations and the corrected recovery script instead.
 
+## Current TROVA ERP deployment
+
+TROVA ERP runs on its own infrastructure, separate from the original ERP project:
+
+| Part | Where | Address |
+|---|---|---|
+| Database | Neon project `TROVA-ERP` (Frankfurt), database `trova_erp` | (secret, set in Render) |
+| API | Render service `trova-erp-api` (Frankfurt) | https://trova-erp-api.onrender.com/api/v1 |
+| Web | Render service `trova-erp-web` (Frankfurt) | https://trova-erp-web.onrender.com |
+
+Both services deploy the `feat/hospital-look` branch until it is merged into `main`; after the merge, set the
+branch back to `main` in each service's settings. The mobile app (`apps/mobile/app.json` `extra.apiUrl`) and the
+desktop program (`desktop/config.json`) point at these addresses by default.
+
 ## Good to know
 - Render's free plan puts a service to sleep after 15 idle minutes; the next request waits about a minute. For real work use the paid Starter plan for `trova-erp-api` (about 7 USD/month) so representatives can sync at any time. Neon's free plan also pauses an idle database and wakes it on demand.
 - Backups: Neon keeps point-in-time history (length depends on the plan) and you can also run `infrastructure/scripts/backup.sh` against the Neon connection string. Do a backup before every update.
