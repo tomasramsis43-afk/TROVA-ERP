@@ -29,3 +29,18 @@ This replaces the target database's contents. Stop the API first.
 - Terminate TLS in front of the web container; do not publish PostgreSQL or Redis.
 - Tokens: access tokens are short-lived; refresh tokens rotate and are stored hashed; web sessions use httpOnly cookies.
 - The audit log is append-only at the database level.
+
+## Error monitoring (Sentry)
+
+Errors, traces and warning/error logs go to Sentry, organization `tr-q3` (EU region, https://tr-q3.sentry.io):
+
+| App | Sentry project | Where the DSN is set |
+|---|---|---|
+| API | `trova-erp-api` | Render `trova-erp-api` env `SENTRY_DSN` |
+| Web console | `trova-erp-web` | Render `trova-erp-web` env `SENTRY_DSN` (server) and `NEXT_PUBLIC_SENTRY_DSN` (browser, build time) |
+| Field app | `trova-erp-mobile` | `apps/mobile/app.json` `expo.extra.sentryDsn` (a DSN is a public identifier, not a secret) |
+
+- Every app sends nothing when its DSN is empty, so local development and tests stay silent.
+- The API reports only unexpected 5xx failures, tagged with the `request_id` the client also sees; 4xx are normal outcomes.
+- No user info, cookies, headers, request bodies, query strings, screenshots or view hierarchies are collected.
+- Source maps upload only when `SENTRY_AUTH_TOKEN` is provided at build time; mobile builds set `SENTRY_DISABLE_AUTO_UPLOAD=true` in `eas.json` until a token is added as an EAS secret.

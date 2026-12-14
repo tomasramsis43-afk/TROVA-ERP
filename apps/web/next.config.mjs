@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,4 +25,13 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry wraps the build to instrument server code. Source maps are uploaded only when SENTRY_AUTH_TOKEN is set.
+export default withSentryConfig(nextConfig, {
+  org: 'tr-q3',
+  project: 'trova-erp-web',
+  sentryUrl: 'https://de.sentry.io/',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

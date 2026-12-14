@@ -81,7 +81,7 @@ Seen during that run and not changed (it happens on the login page, before this 
 
 ## Product name TROVA ERP and mobile build fix — 2026-12-14 (branch `feat/hospital-look`)
 
-The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and login, the mobile app name, the desktop client, release titles and the Render service names (`trova-erp-api`, `trova-erp-web`) now use it. The Android/iOS identifier is `com.tomasramsis.trovaerp`. The mobile app no longer points at the original project's API: the server address is typed on the login screen until this project has its own deployed API; the desktop client shows its offline page until a web address is configured.
+The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and login, the mobile app name, the desktop client, release titles and the Render service names (`trova-erp-api`, `trova-erp-web`) now use it. The Android/iOS identifier is `com.tomasramsis.trovaerp`. The mobile app no longer points at the original project's API: both now default to TROVA's own deployment (see the entry on separate infrastructure below).
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
@@ -322,3 +322,11 @@ During the post-failure test review, the new journal-posting lock test was corre
 
 
 Fiscal-period reopening now has direct regression coverage for the full lock/re-read/check/update order and for refusing to reopen while an unreversed year-end closing entry remains. These tests complement the existing create/close period concurrency tests. CI has not yet run against the latest branch head.
+
+## Separate infrastructure, code organization and Sentry — 2026-12-14
+
+- TROVA ERP runs on its own Neon project (`TROVA-ERP`) and Render services (`trova-erp-api`, `trova-erp-web`), separate from the original ERP. Render applied all 46 migrations and the seed. The administrator account is created once `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are set on `trova-erp-api`.
+- Android preview build on EAS (project `trova-erp`) succeeded after repairing the lockfile entry for `tar`.
+- Admin, treasury and HR screens are split into one file per tab or page (see `docs/architecture/REPOSITORY_STRUCTURE.md`).
+- API, web and mobile report errors to Sentry (see `docs/operations/runbook.md`).
+- Checks run: API typecheck, build and tests (312 passed, 231 skipped without a database); web typecheck, tests (16), build and `audit:web-api` (0 unmatched); mobile typecheck, tests (143) and Android prebuild; browser pass over every admin and treasury tab and all 17 HR pages with no page errors.

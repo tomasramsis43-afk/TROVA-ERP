@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 import type { Request, Response } from 'express';
 import { currentRequest } from '../observability/request-context';
 
@@ -29,6 +30,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: exception instanceof Error ? exception.message : String(exception),
       stack: !isHttp && exception instanceof Error ? exception.stack : undefined,
     }));
+
+    // Only unexpected failures go to Sentry; 4xx are normal client outcomes. No-op when Sentry is disabled.
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      Sentry.withScope((scope) => {
+        if (requestId) scope.setTag('request_id', requestId);
+        scope.setTag('route', `${req.method} ${req.route?.path ?? req.path}`);
+        Sentry.captureException(exception);
+      });
+    }
 
     const rateLimited = status === HttpStatus.TOO_MANY_REQUESTS;
     const retryAfter = rateLimited ? Number(res.getHeader('Retry-After')) || undefined : undefined;

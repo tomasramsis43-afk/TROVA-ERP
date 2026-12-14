@@ -28,7 +28,8 @@
       "eas": {
         "projectId": "c8e17f2c-e624-4106-b752-6e0b61f0ca60"
       },
-      "apiUrl": "https://trova-erp-api.onrender.com/api/v1"
+      "apiUrl": "https://trova-erp-api.onrender.com/api/v1",
+      "sentryDsn": "https://aca72d5f924eba302d95b3f35f0c9cfb@o4512588738265088.ingest.de.sentry.io/4512602447413328"
     },
     "plugins": [
       "expo-sqlite",
@@ -45,6 +46,14 @@
         "expo-camera",
         {
           "cameraPermission": "Allow TROVA ERP to use the camera to scan product barcodes."
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "tr-q3",
+          "project": "trova-erp-mobile",
+          "url": "https://de.sentry.io/"
         }
       ]
     ],

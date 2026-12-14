@@ -29,6 +29,8 @@ services:
         sync: false # https://yourdomain.com,http://localhost:3000,http://127.0.0.1:3000
       - key: TENANT_CROSS_ACCESS
         value: 'false' # disables the SYSTEM_ADMIN cross-tenant header (x-tenant-mode: all)
+      - key: SENTRY_DSN
+        sync: false # optional: DSN of the Sentry project trova-erp-api; unset = no error reporting
 
   - type: web
     name: trova-erp-web
@@ -41,3 +43,7 @@ services:
     envVars:
       - key: API_URL
         sync: false # https://<your trova-erp-api service>.onrender.com/api/v1
+      - key: SENTRY_DSN
+        sync: false # optional: DSN of the Sentry project trova-erp-web (server side)
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false # optional: same DSN for the browser; read at build time

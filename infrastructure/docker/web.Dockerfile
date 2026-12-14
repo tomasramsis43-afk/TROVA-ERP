@@ -9,7 +9,9 @@ COPY packages/accounting-engine/package.json packages/accounting-engine/
 COPY packages/shared-types/package.json packages/shared-types/
 RUN npm ci --workspace @erp/web --include-workspace-root --ignore-scripts
 COPY apps/web apps/web
-ENV NEXT_TELEMETRY_DISABLED=1
+# The browser's Sentry DSN is compiled into the client bundle; Render passes service env vars as build args.
+ARG NEXT_PUBLIC_SENTRY_DSN=""
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
 RUN npm run build --workspace @erp/web
 
 FROM node:22-alpine AS run

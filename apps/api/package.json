@@ -26,6 +26,7 @@
     "@nestjs/platform-express": "^11.2.12",
     "@nestjs/swagger": "^11.4.8",
     "@prisma/client": "^5.22.0",
+    "@sentry/nestjs": "^11.27.0",
     "arabic-persian-reshaper": "^1.0.1",
     "bcryptjs": "^2.4.3",
     "bidi-js": "^1.1.0",
