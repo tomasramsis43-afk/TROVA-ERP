@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><title>ERP</title>
+<body style="font-family:Cairo,'IBM Plex Sans Arabic',Segoe UI,Tahoma,sans-serif;text-align:center;padding:15vh 2rem;background:#f5f7fd;color:#0d1b3e">
+<h2 style="color:#2f6bff;font-weight:800">تعذّر الاتصال بالخادم</h2>
+<p>تأكد من اتصال الإنترنت ثم أعد المحاولة. قد يستغرق الخادم دقيقة ليستيقظ.</p>
+<p dir="ltr">Cannot reach the server. Check your internet connection and retry.</p>
+<button onclick="location.href=location.href.startsWith('file')?'javascript:history.back()':location.href" style="font-size:1rem;padding:.6rem 1.6rem;border:0;border-radius:11px;color:#fff;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#2f6bff,#5a4be0)">إعادة المحاولة / Retry</button>
+<script>document.querySelector('button').onclick=()=>{fetch('config.json').then(r=>r.json()).then(c=>location.href=c.url)}</script>
+</body></html>

@@ -1,0 +1,215 @@
+import {
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+  Cairo_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/cairo';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, SafeAreaView, Text, View } from 'react-native';
+import { hasSession, logout, onSessionExpired } from './src/api/client';
+import { BottomNav, NavKey } from './src/components/BottomNav';
+import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
+import { startAutoSync } from './src/sync/syncRunner';
+import { databaseIsHealthy } from './src/db/database';
+import { Lang, getLang, setLang, t } from './src/i18n';
+import { hasPin } from './src/core/pin';
+import { CollectionScreen } from './src/screens/CollectionScreen';
+import { CloseDayScreen } from './src/screens/CloseDayScreen';
+import { CustomerDetailScreen } from './src/screens/CustomerDetailScreen';
+import { CustomersScreen } from './src/screens/CustomersScreen';
+import { ExpenseScreen } from './src/screens/ExpenseScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { CustodyScreen } from './src/screens/CustodyScreen';
+import { DaySummaryScreen } from './src/screens/DaySummaryScreen';
+import { PrinterSettingsScreen } from './src/screens/PrinterSettingsScreen';
+import { ReceiptPreviewScreen } from './src/screens/ReceiptPreviewScreen';
+import { Receipt } from './src/core/receipts';
+import { PhotoCaptureScreen } from './src/screens/PhotoCaptureScreen';
+import { PinLockScreen } from './src/screens/PinLockScreen';
+import { PinSetupScreen } from './src/screens/PinSetupScreen';
+import { NewCustomerScreen } from './src/screens/NewCustomerScreen';
+import { NotificationCenterScreen, NotificationTarget } from './src/screens/NotificationCenterScreen';
+import { RepReportScreen } from './src/screens/RepReportScreen';
+import { ReturnScreen } from './src/screens/ReturnScreen';
+import { RouteScreen } from './src/screens/RouteScreen';
+import { SaleScreen } from './src/screens/SaleScreen';
+import { SyncScreen } from './src/screens/SyncScreen';
+import { TargetSetupScreen } from './src/screens/TargetSetupScreen';
+import { TodayScreen } from './src/screens/TodayScreen';
+import { StocktakeScreen } from './src/screens/StocktakeScreen';
+import { VanStockScreen } from './src/screens/VanStockScreen';
+import { VisitScreen } from './src/screens/VisitScreen';
+import { MoreScreen, MoreTab } from './src/screens/MoreScreen';
+import { useTheme } from './src/screens/theme';
+
+type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake';
+
+const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake'];
+
+/** Which bottom-bar item is highlighted for each screen. */
+function navFor(tab: Tab): NavKey {
+  if (tab === 'today' || tab === 'customers' || tab === 'sale' || tab === 'collection') return tab;
+  return 'more';
+}
+
+export default function App() {
+  const { c } = useTheme();
+  const net = useNetInfo();
+  const [fontsLoaded, fontError] = useFonts({
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    Cairo_800ExtraBold,
+  });
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [tab, setTab] = useState<Tab>('today');
+  const [saleCustomer, setSaleCustomer] = useState<string | null>(null);
+  const [detailCustomer, setDetailCustomer] = useState<string | null>(null);
+  const [visitCustomer, setVisitCustomer] = useState<string | null>(null);
+  const [collectionCustomer, setCollectionCustomer] = useState<string | null>(null);
+  const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
+  const [version, setVersion] = useState(0); // bumped after each sync/save so screens reload local data
+  const [, force] = useState(0);
+
+  useEffect(() => {
+    void hasSession().then((ok) => {
+      setSignedIn(ok);
+      setReady(true);
+    });
+    void hasPin().then(setLocked);
+  }, []);
+
+  useEffect(() => {
+    // Warn, never repair or delete: unsent operations may still be readable and must not be lost.
+    void databaseIsHealthy().then((ok) => { if (!ok) Alert.alert(t('dbDamaged')); }).catch(() => Alert.alert(t('dbDamaged')));
+  }, []);
+
+  useEffect(() => onSessionExpired(() => {
+    setSignedIn(false);
+    Alert.alert(t('sessionExpired'));
+  }), []);
+
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+  const openNotification = useCallback((target: NotificationTarget) => {
+    if (target === 'sync') setTab('sync');
+    else if (target === 'van') setTab('van');
+    else if (target === 'close') setTab('close');
+    else setTab('today');
+  }, []);
+
+  useEffect(() => (signedIn ? startAutoSync(bump) : undefined), [signedIn, bump]);
+
+  useEffect(() => {
+    if (!ready) return; // `signedIn` is false until the stored session has been read: do not unregister on every cold start
+    void (signedIn ? registerBackgroundSync() : unregisterBackgroundSync());
+  }, [ready, signedIn]);
+
+  function toggleLanguage() {
+    const next: Lang = getLang() === 'ar' ? 'en' : 'ar';
+    const needsReload = setLang(next);
+    force((n) => n + 1);
+    if (needsReload) Alert.alert(t('language'), t('restartToApply'));  }
+
+  const afterSave = useCallback(() => {
+    bump();
+    setTab('today');
+  }, [bump]);
+
+  if (!ready || (!fontsLoaded && !fontError)) return null;
+  if (!signedIn) return <LoginScreen onDone={() => setSignedIn(true)} />;
+  if (locked) return <PinLockScreen onUnlock={() => setLocked(false)} />;
+
+  const selectNav = (key: NavKey) => {
+    if (key === 'sale') setSaleCustomer(null);
+    if (key === 'collection') setCollectionCustomer(null);
+    setTab(key);
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style="auto" />
+      {net.isConnected === false && (
+        <View style={{ backgroundColor: c.danger, paddingVertical: 6, paddingHorizontal: 8 }}>
+          <Text style={{ color: '#fff', textAlign: 'center', fontSize: 12 }}>{t('offline')} — {t('offlineHint')}</Text>
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        {tab === 'today' && (
+          <TodayScreen
+            version={version}
+            onNewSale={(id) => { setSaleCustomer(id ?? null); setTab('sale'); }}
+            onCollection={() => { setCollectionCustomer(null); setTab('collection'); }}
+            onReturn={() => setTab('return')}
+            onCustomer={(id) => { setDetailCustomer(id); setTab('customerDetail'); }}
+            onVisit={(id) => { setVisitCustomer(id ?? null); setTab('visit'); }}
+            onExpense={() => setTab('expense')}
+            onNewCustomer={() => setTab('newCustomer')}
+            onCloseDay={() => setTab('close')}
+            onSetTarget={() => setTab('targetSetup')}
+            onCustomers={() => setTab('customers')}
+            onSync={() => setTab('sync')}
+          />
+        )}
+        {tab === 'customers' && <CustomersScreen version={version} onSell={(id) => { setSaleCustomer(id); setTab('sale'); }} onOpen={(id) => { setDetailCustomer(id); setTab('customerDetail'); }} />}
+        {tab === 'sale' && <SaleScreen key={saleCustomer ?? 'none'} customerId={saleCustomer} onSaved={afterSave} />}
+        {tab === 'return' && <ReturnScreen onSaved={afterSave} />}
+        {tab === 'van' && <VanStockScreen version={version} />}
+        {tab === 'stocktake' && <StocktakeScreen version={version} onSaved={() => { bump(); setTab('more'); }} />}
+        {tab === 'route' && (
+          <RouteScreen
+            version={version}
+            onVisit={(id) => { setVisitCustomer(id ?? null); setTab('visit'); }}
+            onCustomer={(id) => { setDetailCustomer(id); setTab('customerDetail'); }}
+          />
+        )}
+        {tab === 'summary' && <DaySummaryScreen version={version} onPreview={(r) => { setPreviewReceipt(r); setTab('receiptPreview'); }} />}
+        {tab === 'receiptPreview' && previewReceipt && <ReceiptPreviewScreen receipt={previewReceipt} onBack={() => setTab('summary')} />}
+        {tab === 'custody' && <CustodyScreen version={version} />}
+        {tab === 'printer' && <PrinterSettingsScreen onDone={() => setTab('more')} />}
+        {tab === 'collection' && <CollectionScreen key={collectionCustomer ?? 'none'} customerId={collectionCustomer} onSaved={afterSave} />}
+        {tab === 'close' && <CloseDayScreen version={version} onClosed={bump} />}
+        {tab === 'sync' && <SyncScreen onSynced={bump} />}
+        {tab === 'visit' && <VisitScreen customerId={visitCustomer} onSaved={afterSave} />}
+        {tab === 'expense' && <ExpenseScreen onSaved={afterSave} />}
+        {tab === 'newCustomer' && <NewCustomerScreen onSaved={afterSave} />}
+        {tab === 'customerDetail' && detailCustomer && (
+          <CustomerDetailScreen
+            customerId={detailCustomer}
+            onSell={(id) => { setSaleCustomer(id); setTab('sale'); }}
+            onVisit={(id) => { setVisitCustomer(id); setTab('visit'); }}
+            onCapturePhoto={(id) => { setDetailCustomer(id); setTab('photoCapture'); }}
+            onCollection={(id) => { setCollectionCustomer(id); setTab('collection'); }}
+            onBack={() => setTab('customers')}
+          />
+        )}
+        {tab === 'repReport' && <RepReportScreen />}
+        {tab === 'pinSetup' && <PinSetupScreen onDone={() => setTab('more')} />}
+        {tab === 'targetSetup' && <TargetSetupScreen onDone={() => { bump(); setTab('today'); }} onBack={() => setTab('today')} />}
+        {tab === 'photoCapture' && detailCustomer && (
+          <PhotoCaptureScreen customerId={detailCustomer} onDone={() => setTab('customerDetail')} />
+        )}
+        {tab === 'notifications' && <NotificationCenterScreen onOpen={openNotification} />}
+        {tab === 'more' && (
+          <MoreScreen
+            version={version}
+            onOpen={(next) => { if (MORE_TABS.includes(next)) setTab(next); }}
+            onOpenReport={() => setTab('repReport')}
+            onSetPin={() => setTab('pinSetup')}
+            onSetTarget={() => setTab('targetSetup')}
+            onOpenNotifications={() => setTab('notifications')}
+            onToggleLanguage={toggleLanguage}
+            onLogout={async () => { await logout(); setSignedIn(false); }}
+          />
+        )}
+      </View>
+      <BottomNav active={navFor(tab)} onSelect={selectNav} />
+    </SafeAreaView>
+  );
+}

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "SalesInvoice" ADD COLUMN "currency" TEXT NOT NULL DEFAULT 'EGP';
+ALTER TABLE "SalesInvoice" ADD COLUMN "exchangeRate" DECIMAL(18,6) NOT NULL DEFAULT 1;

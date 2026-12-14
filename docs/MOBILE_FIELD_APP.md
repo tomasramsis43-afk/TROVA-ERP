@@ -1,0 +1,73 @@
+# Mobile field app — representative workspace (as implemented)
+
+Target: a working field operations app for sales representatives, not a set of decorative screens.
+Stack: Expo 52 / React Native 0.76 / TypeScript, offline-first SQLite + idempotent sync.
+Languages: Arabic (RTL) and English (LTR), Cairo font, dark/light via the system theme.
+
+## What is actually implemented
+
+### Today dashboard (`src/screens/TodayScreen.tsx`)
+
+Built from real local data by the pure model in `src/core/dashboard.ts`:
+rep name, date, connectivity/sync chip, cash sales, credit sales, total sales, collections,
+returns (good/damaged), expenses, net cash, invoice count, visits done/remaining, route progress,
+goods remaining in the van (priced with approved prices), pending operations, last operation,
+target progress, alerts, an 8-bucket sales chart and an exact BigInt comparison with yesterday.
+Local pending operations are reported separately from figures derived from saved receipts.
+
+### Customers (`src/screens/CustomersScreen.tsx`, `CustomerDetailScreen.tsx`)
+
+- Arabic-normalized, debounced search by Arabic/English name, code, phone; barcode search is on the product picker.
+- Categories computed only from data the phone has: new, over credit limit, not visited, due, active.
+  Accounting "overdue" is **not** invented: the snapshot has no due dates.
+- Detail screen: balance/limit, online statement and aging, customer-specific prices, last visit/invoice/collection,
+  return history, notes, photo, call, WhatsApp and map links, and direct sale/collection/visit actions.
+
+### Visits and route (`src/screens/VisitScreen.tsx`, `RouteScreen.tsx`)
+
+- Outcome, note and date, duplicate-visit guard with an explicit re-log confirmation (the server upserts by
+  `(representative, customer, date)`).
+- Route screen orders customers by the server's `routeSequence`, shows completion, pending and visited lists,
+  and at-risk customers. It is a plain checklist and works with no map service.
+
+### Sales, collections, returns (`SaleScreen.tsx`, `CollectionScreen.tsx`, `ReturnScreen.tsx`)
+
+- Sale: customer card with balance/limit, retail/wholesale price list (server-approved), unit conversion,
+  customer-specific prices, live van stock, shortage and credit-limit checks, invoice preview, save-once guard,
+  local atomic save and on-screen reference. The server recomputes all prices, tax and accounting entries.
+- Collection: normalized customer picker, exact money input, note, date, receipt number, pending flag and history.
+- Return: good/damaged condition, reason note (server `note` field), local van-stock projection only for good goods.
+
+### Van stock, expenses, day close (`VanStockScreen.tsx`, `ExpenseScreen.tsx`, `CloseDayScreen.tsx`)
+
+- Van stock is read-only from the snapshot, with low-stock filter and a local movement history; no local stock write.
+- Expenses are saved as an operation **and** a receipt, so they appear in day totals and expected cash.
+- Close day is online-only, blocked while operations are pending, and uses exact BigInt differences that match
+  the server DTO (money 2 decimals, quantities 4 decimals).
+
+### Notifications, sync and tools
+
+- Notification center: locally derived notices with unread persistence, mark-as-read and deep links to sync/van/close/today.
+  These are **not** push notifications: the API has no FCM/APNs integration or device-token endpoint.
+- Sync screen: pending/rejected lists, last successful sync, manual run, and retry of rejected operations with the
+  same `opId` (idempotent).
+- Performance report and commission come from `/sync/me/report`; commission rules are server-owned.
+- Monthly target remains a **local** SecureStore value because the API has no target model/endpoint. This is a
+  documented gap, not a server-backed target.
+
+## Data sources (all offline-first)
+
+| Element | Source |
+| --- | --- |
+| Customers, balances, credit limits, prices, route order, van stock | `GET /sync/pull` snapshot in SQLite |
+| Today's server visits | `visitsToday` in the snapshot |
+| Sales/collections/returns/expenses | local receipts (`receipts`), saved atomically with the outbox |
+| Pending/rejected operations | local outbox (`outbox`) |
+| Custody balance | representative profile from the snapshot |
+| Statement, aging, period report, closing preview/close | direct API calls, online only |
+
+## Verification
+
+`npm run typecheck --workspace @erp/mobile`, `npm test --workspace @erp/mobile` (105 tests) and
+`npx expo export --platform android` pass on the audit commit. No physical-device run has been performed;
+real-device verification is still required before field use.

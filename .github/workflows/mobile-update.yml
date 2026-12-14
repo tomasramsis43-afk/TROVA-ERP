@@ -1,0 +1,53 @@
+name: Publish Mobile Update (OTA)
+
+# Pushes the JavaScript/asset changes of apps/mobile to installed apps over the air (EAS Update).
+# Native changes (new native library, permissions, Expo SDK upgrade) still need a new APK
+# (run "Build Mobile (Android)" manually). Requires the EXPO_TOKEN secret and the EXPO_PROJECT_ID variable.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PROJECT_ID: ${{ vars.EXPO_PROJECT_ID }}
+    steps:
+      - name: Check configuration
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ] || [ -z "$EXPO_PROJECT_ID" ]; then
+            echo "::warning::EXPO_TOKEN secret or EXPO_PROJECT_ID variable is missing; skipping the OTA update."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.SKIP != '1'
+      - name: Unit tests
+        if: env.SKIP != '1'
+        run: npm test --workspace @erp/mobile
+      - uses: expo/expo-github-action@v8
+        if: env.SKIP != '1'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish update to the production channel
+        if: env.SKIP != '1'
+        working-directory: apps/mobile
+        run: |
+          set +e
+          out=$(eas update --channel production --message "${{ github.sha }}" --non-interactive 2>&1); code=$?
+          echo "$out"
+          msg=$(printf '%s' "$out" | tr -d '\033' | tr '\n' ' ' | sed 's/%/%25/g' | tail -c 1500)
+          echo "::notice title=eas-update (exit $code)::${msg:-no output}"
+          exit $code

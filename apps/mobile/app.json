@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "ERP Field",
+    "slug": "erp-field",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "supportsRtl": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.tomasramsis.erp",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.tomasramsis.erp",
+      "versionCode": 1
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "apiUrl": "https://erp-api-r2xv.onrender.com/api/v1"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow ERP Field to use the camera to scan product barcodes."
+        }
+      ]
+    ],
+    "owner": "tomasramsiss"
+  }
+}

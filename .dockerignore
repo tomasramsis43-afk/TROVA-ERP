@@ -1,0 +1,17 @@
+# Keep the build context small and reproducible: dependencies and build output are produced inside the
+# image, and local environment files (which may hold real secrets) must never be copied into a layer.
+.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/.expo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+backups
+desktop
+docs
+.github
+.opencode

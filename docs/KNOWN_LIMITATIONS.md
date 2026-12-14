@@ -1,0 +1,40 @@
+# Known limitations
+
+This file lists limitations that still need validation or implementation. The maintained project-wide status and verification snapshot is [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
+## Mobile application
+
+- The mobile app still needs a physical-device verification pass covering camera/barcode scanning, SQLite crash safety, Arabic PDF rendering, RTL layout, and offline synchronization.
+- Pull synchronization currently uses a full snapshot rather than incremental changes; very large catalogues may take longer to sync.
+- OS-level push notifications are not implemented; this requires a device-token endpoint and FCM/APNs configuration.
+- Local vehicle/van stock can be an estimate between sync operations; the server remains authoritative.
+
+## Web and financial workflows
+
+- Web document creation flows (invoices, orders, and POS) need a complete browser end-to-end pass.
+- Collection allocation is a read-only FIFO preview over the party ledger; users cannot pin a collection to a selected invoice.
+- VAT behavior and less frequently used report variants need dedicated regression coverage before being treated as fully verified.
+
+## Data and branch migration considerations
+
+- Records created before migration 0032 that could not be assigned a branch require manual review and assignment. Do not bulk-assign them without a verified ownership rule.
+- Organization opening balances are not automatically partitioned across branches. Branch-scoped statements must be interpreted with this limitation in mind; shared accounts can show branch movements without a matching branch-specific opening balance.
+- Continue to verify branch scoping on raw SQL/report queries as new queries are introduced, even where the current reviewed dashboard and ledger/inventory queries apply branch predicates.
+
+## Customer service and CRM
+
+- Tickets are entered by staff; there is no email, chat, WhatsApp or customer-portal intake, and no automatic notifications or escalation.
+- Ticket response times are fixed per priority (urgent 4h, high 24h, medium 48h, low 96h) and counted in calendar hours.
+- Campaigns, a knowledge base, and the mobile app screens for CRM are not implemented.
+
+## External integrations
+
+- ETA e-invoicing, WhatsApp, OCR, and e-commerce integrations require real sandbox access, platform approval, and credentials before live operation can be claimed.
+- Mocked integration tests do not establish that a live external connection is ready.
+
+## Test environment
+
+- API integration and end-to-end tests require a generated Prisma client and a disposable PostgreSQL database.
+- A passing typecheck or build does not replace browser testing, physical-device testing, security review, or financial reconciliation tests.
+
+Update this document only when a limitation is verified as resolved or a new limitation is reproduced. Record the check and date in [CURRENT_STATUS.md](CURRENT_STATUS.md); do not keep separate, conflicting status summaries.

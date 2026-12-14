@@ -1,0 +1,43 @@
+# Render Blueprint: deploys the API and the web app from this repository.
+# The database lives on Neon; paste its connection string when Render asks for DATABASE_URL.
+services:
+  - type: web
+    name: erp-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./infrastructure/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/ready
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Neon connection string (direct, not pooled), ending with ?sslmode=require&connect_timeout=30 (a sleeping free Neon database needs a longer connect timeout)
+      - key: DIRECT_URL
+        sync: false # optional: direct (non-pooled) Neon URL for migrations; if unset, migrate-deploy.js derives it by removing "-pooler" from DATABASE_URL
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: SEED_ADMIN_EMAIL
+        sync: false # the first administrator's email
+      - key: SEED_ADMIN_PASSWORD
+        sync: false # a strong password; change it after the first login
+      - key: CORS_ORIGINS
+        sync: false # https://yourdomain.com,http://localhost:3000,http://127.0.0.1:3000
+      - key: TENANT_CROSS_ACCESS
+        value: 'false' # disables the SYSTEM_ADMIN cross-tenant header (x-tenant-mode: all)
+
+  - type: web
+    name: erp-web
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./infrastructure/docker/web.Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: API_URL
+        sync: false # https://<your erp-api service>.onrender.com/api/v1

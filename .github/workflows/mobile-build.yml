@@ -1,0 +1,77 @@
+name: Build Mobile (Android)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm   # the lockfile lives at the repository root (npm workspaces)
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck --workspace @erp/mobile
+      - name: Unit tests
+        run: npm test --workspace @erp/mobile
+
+  apk:
+    # Builds locally with Gradle, so no Expo token or EAS account is required.
+    # Runs only on manual dispatch and publishes to the mobile-v<version> release (version from app.json).
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      # The lockfile carries no "tar" for the Expo CLI, and it expects the tar 6 export shape. Serve the patched
+      # tar 7 through a small adapter that only this job sees.
+      - name: Provide tar for the Expo CLI
+        run: |
+          dir="$RUNNER_TEMP/tar-compat"
+          npm install --prefix "$dir" --no-audit --no-fund tar7@npm:tar@7.5.21
+          mkdir -p "$dir/node_modules/tar"
+          echo "const t = require('tar7'); module.exports = { extract: t.extract, create: t.create, list: t.list };" > "$dir/node_modules/tar/index.js"
+          echo "NODE_PATH=$dir/node_modules" >> "$GITHUB_ENV"
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        env:
+          EXPO_PROJECT_ID: ${{ vars.EXPO_PROJECT_ID }}
+        run: npx expo prebuild --platform android --no-install
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Publish APK to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BUILT="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$BUILT"
+          APK="$RUNNER_TEMP/ERP-Mobile.apk"
+          cp "$BUILT" "$APK"
+          VERSION=$(node -p "require('./apps/mobile/app.json').expo.version")
+          TAG="mobile-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target "$GITHUB_SHA" \
+              --title "ERP Mobile (Representative) $VERSION" \
+              --notes "Installable Android APK built from main"
+          fi

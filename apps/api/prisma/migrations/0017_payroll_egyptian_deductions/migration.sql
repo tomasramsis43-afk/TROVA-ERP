@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "PayrollLine" ADD COLUMN "socialInsurance" DECIMAL(18,2) NOT NULL DEFAULT 0;
+ALTER TABLE "PayrollLine" ADD COLUMN "incomeTax" DECIMAL(18,2) NOT NULL DEFAULT 0;

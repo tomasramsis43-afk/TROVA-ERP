@@ -1,0 +1,44 @@
+{
+  "name": "erp-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows client for the ERP web console",
+  "main": "main.js",
+  "author": "ERP",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.example.erpdesktop",
+    "productName": "ERP",
+    "files": [
+      "main.js",
+      "offline.html",
+      "config.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tomasramsis43-afk",
+        "repo": "ERP",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "ERP-${version}.exe",
+      "signAndEditExecutable": false
+    }
+  },
+  "allowScripts": {
+    "electron@33.2.1": true
+  }
+}
