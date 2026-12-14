@@ -330,3 +330,4 @@ Fiscal-period reopening now has direct regression coverage for the full lock/re-
 - Admin, treasury and HR screens are split into one file per tab or page (see `docs/architecture/REPOSITORY_STRUCTURE.md`).
 - API, web and mobile report errors to Sentry (see `docs/operations/runbook.md`).
 - Checks run: API typecheck, build and tests (312 passed, 231 skipped without a database); web typecheck, tests (16), build and `audit:web-api` (0 unmatched); mobile typecheck, tests (143) and Android prebuild; browser pass over every admin and treasury tab and all 17 HR pages with no page errors.
+- `feat/hospital-look` was merged into `main` (fast-forward) on 2026-12-14 with the owner's approval.

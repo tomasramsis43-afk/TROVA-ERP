@@ -49,8 +49,8 @@ TROVA ERP runs on its own infrastructure, separate from the original ERP project
 | API | Render service `trova-erp-api` (Frankfurt) | https://trova-erp-api.onrender.com/api/v1 |
 | Web | Render service `trova-erp-web` (Frankfurt) | https://trova-erp-web.onrender.com |
 
-Both services deploy the `feat/hospital-look` branch until it is merged into `main`; after the merge, set the
-branch back to `main` in each service's settings. The mobile app (`apps/mobile/app.json` `extra.apiUrl`) and the
+Both services should deploy `main` (merged on 2026-12-14). If a service still shows another branch, set it to `main`
+under **Settings → Build & Deploy → Branch**. The mobile app (`apps/mobile/app.json` `extra.apiUrl`) and the
 desktop program (`desktop/config.json`) point at these addresses by default.
 
 ## Good to know
