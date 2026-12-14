@@ -645,36 +645,116 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 .tree-type { font-size: 11px; color: var(--sub); }
 
 /* ───────────────────────────── 18) شاشة الدخول ───────────────────────────── */
-.login-page { min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; background: var(--bg); }
+.login-page {
+  /* Login-only palette: raw water (stage 1) clears to drinking water (stage 7). */
+  --water-deep: #04152b;
+  --water-mid: #0a2a52;
+  --water-murky: #b48a52;
+  --water-clear: #5fd8ee;
+  --water-ink: #d8ecf7;
+  --water-sub: #8fb1cc;
+  min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; background: var(--bg);
+}
 .login-art {
   background:
-    radial-gradient(900px 500px at 85% 0%, rgba(109, 94, 252, .38), transparent 60%),
-    radial-gradient(700px 420px at 0% 100%, rgba(47, 107, 255, .30), transparent 65%),
-    linear-gradient(150deg, #0b1736 0%, #12214a 55%, #08122c 100%);
-  color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: space-between;
+    radial-gradient(700px 520px at 50% 62%, rgba(95, 216, 238, .16), transparent 62%),
+    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .32), transparent 60%),
+    linear-gradient(170deg, var(--water-mid) 0%, var(--water-deep) 70%);
+  color: #fff; padding: 48px 56px; display: grid; grid-template-rows: auto 1fr auto; gap: 20px;
   position: relative; overflow: hidden;
 }
-.login-art::after {
-  content: ''; position: absolute; width: 520px; height: 520px; border-radius: 50%;
-  border: 1px solid rgba(107, 149, 255, .22); inset-inline-end: -160px; bottom: -200px;
-  pointer-events: none;
-}
-.login-art::before {
-  content: ''; position: absolute; width: 340px; height: 340px; border-radius: 50%;
-  border: 1px solid rgba(154, 141, 255, .18); inset-inline-end: -70px; bottom: -110px;
-  pointer-events: none;
-}
-.login-art h1 { font-size: 34px; line-height: 1.35; margin: 0 0 14px; font-weight: 800; letter-spacing: -.6px; }
-.login-art p { color: #9db0d4; font-size: 14.5px; max-width: 430px; line-height: 1.85; }
-.login-feats { display: grid; gap: 12px; margin-top: 30px; position: relative; z-index: 1; }
-.login-feat { display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: #c9d5ef; }
-.login-feat svg { width: 17px; height: 17px; color: #6b95ff; }
+.login-art-head { display: flex; align-items: center; gap: 12px; }
+.login-art-brand { font-weight: 800; font-size: 17px; letter-spacing: .3px; }
+.login-art-brand small { display: block; font-weight: 500; font-size: 11.5px; color: var(--water-sub); letter-spacing: 0; }
+.login-art-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; }
+.login-art h1 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.2; margin: 0 0 14px; font-weight: 800; letter-spacing: -.5px; }
+.login-art p { color: var(--water-sub); font-size: 14.5px; max-width: 360px; line-height: 1.85; margin: 0; }
+.login-art-foot { font-size: 12px; color: var(--water-sub); }
 .login-form-wrap { display: flex; align-items: center; justify-content: center; padding: 40px; }
 .login-card { width: 100%; max-width: 380px; }
 .login-card h2 { font-size: 26px; margin: 0 0 6px; font-weight: 800; }
 .login-card .sub { color: var(--sub); font-size: 13.5px; margin-bottom: 26px; }
 .login-card .field { margin-bottom: 15px; }
 .login-foot { margin-top: 22px; font-size: 12px; color: var(--sub); text-align: center; }
+.login-card .login-enter { animation: login-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* The 3D filter column (components/login/FilterColumn.tsx) */
+.filter3d { --stage-h: 40px; --stage-gap: 9px; --col-w: 104px; position: relative; width: 300px; padding-block-end: 70px; perspective: 900px; }
+.filter3d-col {
+  position: relative; width: var(--col-w); margin-inline: auto; transform-style: preserve-3d;
+  animation: filter-sway 16s ease-in-out infinite;
+}
+.filter3d-cap {
+  height: 18px; margin: 0 14px 10px; border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(90deg, #6d7f96, #c9d6e4 48%, #6d7f96);
+  animation: filter-assemble .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+.filter3d-stage {
+  --tint: color-mix(in oklab, var(--water-murky) calc(100% - var(--i) * 16.6%), var(--water-clear));
+  position: relative; height: var(--stage-h); margin-block-end: var(--stage-gap);
+  animation: filter-assemble .7s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(120ms + var(--i) * 90ms);
+}
+.filter3d-body {
+  position: absolute; inset: 0; border-radius: 6px 6px 12px 12px / 6px 6px 10px 10px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .45) 0%, transparent 28%, rgba(255, 255, 255, .55) 46%, transparent 62%, rgba(0, 0, 0, .5) 100%) 0 0 / 220% 100%,
+    color-mix(in oklab, var(--tint) 78%, transparent);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25), 0 10px 22px -12px color-mix(in oklab, var(--tint) 70%, transparent);
+  animation: filter-turn 6s linear infinite;
+}
+.filter3d-top {
+  position: absolute; inset-inline: 0; top: -6px; height: 12px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tint) 40%, white), color-mix(in oklab, var(--tint) 85%, black));
+}
+.filter3d-label {
+  position: absolute; inset-inline-start: calc(100% + 18px); top: 50%; translate: 0 -50%;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; color: var(--water-ink);
+}
+.filter3d-label::before { content: ''; width: 14px; height: 1px; background: color-mix(in oklab, var(--tint) 70%, transparent); order: -1; }
+.filter3d-label b {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px;
+  background: color-mix(in oklab, var(--tint) 30%, transparent); color: #fff; order: -1;
+}
+.filter3d-drop {
+  position: absolute; top: 0; left: 50%; width: 13px; height: 17px; margin-left: -6.5px; z-index: 2;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--water-murky) 70%);
+  box-shadow: 0 0 18px 4px rgba(180, 138, 82, .55);
+  mix-blend-mode: screen;
+  --travel: calc(7 * (var(--stage-h) + var(--stage-gap)) + 34px);
+  animation: filter-drop 4.4s cubic-bezier(.55, 0, .45, 1) infinite;
+}
+.filter3d-drop--late { animation-delay: 2.2s; }
+.filter3d-pool {
+  position: absolute; inset-inline: 0; bottom: 0; height: 56px; display: grid; place-items: center;
+}
+.filter3d-pool span {
+  position: absolute; width: 150px; height: 34px; border-radius: 50%;
+  border: 1.5px solid rgba(95, 216, 238, .6); opacity: 0;
+  animation: filter-ripple 4.4s ease-out infinite;
+}
+.filter3d-pool span:nth-child(2) { animation-delay: 1.4s; }
+.filter3d-pool span:nth-child(3) { animation-delay: 2.9s; }
+
+@keyframes filter-sway { 0%, 100% { transform: rotateX(12deg) rotateY(-16deg); } 50% { transform: rotateX(6deg) rotateY(16deg); } }
+@keyframes filter-turn { to { background-position: -220% 0, 0 0; } }
+@keyframes filter-assemble { from { opacity: 0; transform: translateY(-34px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes filter-drop {
+  0% { transform: translateY(-10px) scale(.6); opacity: 0; background: radial-gradient(circle at 35% 30%, #fff, var(--water-murky) 70%); box-shadow: 0 0 18px 4px rgba(180, 138, 82, .55); }
+  8% { opacity: 1; transform: translateY(0) scale(1); }
+  55% { background: radial-gradient(circle at 35% 30%, #fff, #9ec6a8 70%); }
+  86% { opacity: 1; background: radial-gradient(circle at 35% 30%, #fff, var(--water-clear) 70%); box-shadow: 0 0 22px 6px rgba(95, 216, 238, .7); }
+  100% { transform: translateY(var(--travel)) scale(.8); opacity: 0; background: radial-gradient(circle at 35% 30%, #fff, var(--water-clear) 70%); }
+}
+@keyframes filter-ripple { 0%, 80% { opacity: 0; transform: scale(.2); } 86% { opacity: .9; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes login-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .filter3d-col, .filter3d-body, .filter3d-stage, .filter3d-cap, .filter3d-pool span, .login-card .login-enter { animation: none; }
+  .filter3d-col { transform: rotateX(10deg) rotateY(-12deg); }
+  .filter3d-drop { display: none; }
+}
 
 /* ───────────────────────────── 19) التنبيهات العائمة ───────────────────────────── */
 .toast-stack { position: fixed; bottom: 96px; inset-inline-start: 22px; z-index: 200; display: flex; flex-direction: column; gap: 9px; }
@@ -718,7 +798,11 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .content { padding: 14px 4px 100px; }
   .col-6, .col-5, .col-4, .col-3, .col-7, .col-8, .col-9, .col-10, .col-11 { grid-column: span 12; }
   .login-page { grid-template-columns: 1fr; }
-  .login-art { display: none; }
+  .login-art { padding: 22px 22px 8px; grid-template-rows: auto auto; }
+  .login-art-stage { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .login-art-stage p, .login-art-foot, .filter3d-label { display: none; }
+  .login-art h1 { font-size: 26px; margin-block-end: 4px; }
+  .filter3d { --stage-h: 22px; --stage-gap: 5px; --col-w: 70px; width: 160px; padding-block-end: 44px; }
 }
 @media (max-width: 560px) {
   .page-title { font-size: 19px; }

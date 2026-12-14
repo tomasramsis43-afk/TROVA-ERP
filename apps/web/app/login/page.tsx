@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/components/Providers';
 import { Button, Field, Input } from '@/components/ui';
+import { FilterColumn } from '@/components/login/FilterColumn';
 
 export default function LoginPage() {
   const { tr, lang, toggleLang } = useApp();
@@ -52,106 +53,94 @@ export default function LoginPage() {
     }
   }
 
-  const feats = [
-    [tr('محاسبة متكاملة وقيود تلقائية', 'Full accounting with automatic journals'), 'book'],
-    [tr('مخزون وعهد مناديب وسيارات', 'Inventory, representative and vehicle custody'), 'truck'],
-    [tr('تقارير مالية وربحية لحظية', 'Live financial and profitability reports'), 'chart'],
-    [tr('صلاحيات وسجل رقابة لكل حركة', 'Permissions and a full audit trail'), 'shield'],
-  ] as const;
-
   return (
     <div className="login-page">
-      <div className="login-art">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 1 }}>
+      <section className="login-art">
+        <div className="login-art-head">
           <div className="brand-mark" style={{ width: 42, height: 42, flexBasis: 42 }}>
             <Icon name="chart" size={23} />
           </div>
+          <div className="login-art-brand">
+            TROVA ERP
+            <small>{tr('فلاتر المياه · عقود · صيانة · توزيع', 'Water filters · contracts · service · distribution')}</small>
+          </div>
+        </div>
+
+        <div className="login-art-stage">
           <div>
-            <div style={{ fontWeight: 700, fontSize: 17 }}>TROVA ERP</div>
-            <div style={{ fontSize: 11.5, color: '#9db0d4' }}>{tr('توزيع وتجارة', 'Distribution & trade')}</div>
+            <h1>{tr('كل نقطة محسوبة.', 'Every drop accounted for.')}</h1>
+            <p>
+              {tr(
+                'من توقيع العقد وتقسيط المبلغ، إلى زيارة تغيير الشمع وعهدة الفني، حتى القيد في الحسابات.',
+                'From the signed contract and its installments, to the cartridge-change visit and the technician’s custody, all the way to the books.',
+              )}
+            </p>
           </div>
+          <FilterColumn lang={lang} />
         </div>
 
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <h1>{tr('كل أعمالك في مكان واحد.', 'Your whole business in one place.')}</h1>
-          <p>
-            {tr(
-              'من أمر البيع إلى التحصيل، ومن تحميل السيارة إلى تقفيل اليومية، ومن القيد إلى القائمة المالية — نظام واحد يربط كل الأرقام ببعضها.',
-              'From the sales order to the collection, from loading the van to the daily closing, from the journal to the financial statements — one system that keeps every number connected.',
-            )}
-          </p>
-          <div className="login-feats">
-            {feats.map(([label, icon]) => (
-              <div className="login-feat" key={label}>
-                <Icon name={icon as 'book'} />
-                <span>{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ fontSize: 12, color: '#8fa3c9', position: 'relative', zIndex: 1 }}>
-          {tr('النسخة 2.0 · قاعدة عملة الجنيه المصري', 'Version 2.0 · Base currency EGP')}
-        </div>
-      </div>
+        <div className="login-art-foot">{tr('العملة الأساسية: الجنيه المصري', 'Base currency: Egyptian pound')}</div>
+      </section>
 
       <div className="login-form-wrap">
         <form className="login-card" onSubmit={submit}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
-            <div className="brand-mark" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', boxShadow: 'none' }}>
-              <Icon name="chart" size={20} />
+          <div className="login-enter">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
+              <div className="brand-mark" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', boxShadow: 'none' }}>
+                <Icon name="chart" size={20} />
+              </div>
+              <button type="button" className="btn ghost sm" onClick={toggleLang}>
+                <Icon name="globe" size={14} />
+                {lang === 'ar' ? 'English' : 'العربية'}
+              </button>
             </div>
-            <button type="button" className="btn ghost sm" onClick={toggleLang}>
-              <Icon name="globe" size={14} />
-              {lang === 'ar' ? 'English' : 'العربية'}
-            </button>
-          </div>
-          <h2>{tr('تسجيل الدخول', 'Sign in')}</h2>
-          <div className="sub">{tr('أدخل بيانات حسابك للوصول إلى النظام', 'Enter your account details to continue')}</div>
+            <h2>{tr('تسجيل الدخول', 'Sign in')}</h2>
+            <div className="sub">{tr('أدخل بيانات حسابك للوصول إلى النظام', 'Enter your account details to continue')}</div>
 
-          <Field label={tr('البريد الإلكتروني', 'Email')}>
-            <Input
-              type="email"
-              required
-              autoComplete="username"
-              placeholder="name@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={{ direction: 'ltr' }}
-            />
-          </Field>
-          <Field label={tr('كلمة المرور', 'Password')}>
-            <Input
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{ direction: 'ltr' }}
-            />
-          </Field>
+            <Field label={tr('البريد الإلكتروني', 'Email')}>
+              <Input
+                type="email"
+                required
+                autoComplete="username"
+                placeholder="name@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                style={{ direction: 'ltr' }}
+              />
+            </Field>
+            <Field label={tr('كلمة المرور', 'Password')}>
+              <Input
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ direction: 'ltr' }}
+              />
+            </Field>
 
-          {error ? (
-            <div className="alert error" style={{ marginBottom: 14 }}>
-              <Icon name="alert" size={16} />
-              <span>{error}</span>
+            {error ? (
+              <div className="alert error" style={{ marginBottom: 14 }}>
+                <Icon name="alert" size={16} />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            <Button type="submit" block size="lg" loading={busy}>
+              {tr('دخول', 'Sign in')}
+            </Button>
+            <div className="text-sm" style={{ marginTop: 10, textAlign: 'center' }}>
+              <a href="/reset-password">{tr('لديك رابط إعادة تعيين؟', 'Have a password reset link?')}</a>
             </div>
-          ) : null}
-
-          <Button type="submit" block size="lg" loading={busy}>
-            {tr('دخول', 'Sign in')}
-          </Button>
-          <div className="text-sm" style={{ marginTop: 10, textAlign: 'center' }}>
-            <a href="/reset-password">{tr('لديك رابط إعادة تعيين؟', 'Have a password reset link?')}</a>
-          </div>
-          {slow ? (
-            <div className="muted text-sm" style={{ marginTop: 10, textAlign: 'center' }}>
-              {tr('جارٍ تشغيل الخادم، قد يستغرق ذلك بضع ثوانٍ…', 'Waking up the server, this may take a few seconds…')}
+            {slow ? (
+              <div className="muted text-sm" style={{ marginTop: 10, textAlign: 'center' }}>
+                {tr('جارٍ تشغيل الخادم، قد يستغرق ذلك بضع ثوانٍ…', 'Waking up the server, this may take a few seconds…')}
+              </div>
+            ) : null}
+            <div className="login-foot">
+              {tr('بالدخول أنت توافق على سياسات الشركة وسجل الرقابة.', 'By signing in you accept the company policies and audit trail.')}
             </div>
-          ) : null}
-          <div className="login-foot">
-            {tr('بالدخول أنت توافق على سياسات الشركة وسجل الرقابة.', 'By signing in you accept the company policies and audit trail.')}
           </div>
         </form>
       </div>
