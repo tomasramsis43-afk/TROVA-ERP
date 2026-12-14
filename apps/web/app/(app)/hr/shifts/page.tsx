@@ -1,1 +1,1 @@
-export { ShiftsPage as default } from '@/components/HrExtras';
+export { ShiftsPage as default } from '@/components/hr/ShiftsPage';

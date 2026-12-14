@@ -1,1 +1,1 @@
-export { FingerprintPage as default } from '@/components/HrExtras';
+export { FingerprintPage as default } from '@/components/hr/FingerprintPage';

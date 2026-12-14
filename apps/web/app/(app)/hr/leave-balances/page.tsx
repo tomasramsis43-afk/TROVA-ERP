@@ -1,1 +1,1 @@
-export { LeaveBalancesPage as default } from '@/components/HrExtras';
+export { LeaveBalancesPage as default } from '@/components/hr/LeaveBalancesPage';

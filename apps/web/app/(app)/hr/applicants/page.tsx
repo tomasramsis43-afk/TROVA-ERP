@@ -1,1 +1,1 @@
-export { ApplicantsPage as default } from '@/components/HrExtras';
+export { ApplicantsPage as default } from '@/components/hr/ApplicantsPage';

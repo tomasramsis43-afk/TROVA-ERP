@@ -2,7 +2,7 @@
 
 import { useApp } from '@/components/Providers';
 import { PageHeader } from '@/components/ui';
-import { PayrollTab } from '@/components/HrTabs';
+import { PayrollTab } from '@/components/hr/HrTabs';
 
 export default function Page() {
   const { tr } = useApp();

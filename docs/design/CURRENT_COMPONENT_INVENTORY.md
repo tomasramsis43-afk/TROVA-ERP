@@ -13,7 +13,7 @@
 | Shell | `components/AppShell.tsx` | Sidebar, topbar, quick search, quick-create, user menu |
 | Icons | `components/Icon.tsx` | Inline SVG registry, `<Icon name size />` |
 | Providers | `components/Providers.tsx` | Language, direction, theme, toasts, confirm dialogs |
-| Feature pages | `components/ResourcePage.tsx`, `InvoicePage.tsx`, `OrdersPage.tsx`, `PartyPage.tsx`, `HrTabs.tsx`, `HrExtras.tsx`, `ProductPicker.tsx`, `VisitsTab.tsx`, `PrintTemplates.tsx` | Large, page-specific compositions |
+| Feature pages | `components/ResourcePage.tsx`, `InvoicePage.tsx`, `OrdersPage.tsx`, `PartyPage.tsx`, `hr/` (HR pages, one file per route), `ProductPicker.tsx`, `VisitsTab.tsx`, `PrintTemplates.tsx` | Large, page-specific compositions |
 | Tokens / CSS | `app/globals.css` | Single stylesheet, semantic classes + utilities |
 | Fonts | `app/fonts.css` | Self-hosted Cairo etc. |
 
@@ -75,7 +75,7 @@
 | `OrdersPage` | ~21.6 KB | Quotes/orders workflow | High |
 | `PartyPage` | ~16.9 KB | Customers/suppliers profile + tabs | Medium |
 | `HrTabs` | ~32.4 KB | HR sub-navigation | Medium |
-| `HrExtras` | ~43.4 KB | HR-specific screens/modals | Medium |
+| `hr/*Page.tsx` | 11 files, ~2-9 KB each | HR-specific screens/modals | Medium |
 | `ProductPicker` | ~8.6 KB | Product search/select with price/stock | High — POS/invoice use |
 | `VisitsTab` | ~2.6 KB | Route visits | Low |
 | `PrintTemplates` | ~16.7 KB | Thermal/A4 HTML documents | Very high — legal/print output; do not restyle without testing |

@@ -1,1 +1,1 @@
-export { EmployeesTab as default } from '@/components/HrTabs';
+export { EmployeesTab as default } from '@/components/hr/HrTabs';

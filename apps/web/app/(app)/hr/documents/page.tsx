@@ -1,1 +1,1 @@
-export { DocumentsPage as default } from '@/components/HrExtras';
+export { DocumentsPage as default } from '@/components/hr/DocumentsPage';

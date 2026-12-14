@@ -1,1 +1,1 @@
-export { ReviewsPage as default } from '@/components/HrExtras';
+export { ReviewsPage as default } from '@/components/hr/ReviewsPage';

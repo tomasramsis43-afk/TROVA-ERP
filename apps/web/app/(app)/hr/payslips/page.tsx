@@ -1,1 +1,1 @@
-export { PayslipsPage as default } from '@/components/HrExtras';
+export { PayslipsPage as default } from '@/components/hr/PayslipsPage';

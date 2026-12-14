@@ -2,7 +2,7 @@
 
 import { useApp } from '@/components/Providers';
 import { PageHeader } from '@/components/ui';
-import { AttendanceTab } from '@/components/HrTabs';
+import { AttendanceTab } from '@/components/hr/HrTabs';
 
 export default function Page() {
   const { tr } = useApp();
