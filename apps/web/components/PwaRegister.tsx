@@ -41,7 +41,7 @@ export function PwaRegister() {
         bottom: 12,
         insetInlineStart: 12,
         zIndex: 9999,
-        background: offline ? '#d98300' : '#2f6bff',
+        background: offline ? '#d98300' : '#0a63d1',
         color: '#fff',
         padding: '8px 14px',
         borderRadius: 10,

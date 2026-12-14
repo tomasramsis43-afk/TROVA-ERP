@@ -15,18 +15,17 @@ Three design qualities: **Precision · Calm · Clarity.**
 | Precise | aligned columns, tabular numerals, clear grids |
 | Calm | generous whitespace, restrained accents, soft depth |
 | Confident | strong navigation hierarchy, decisive primary actions |
-| Modern | subtle gradients, consistent rounded corners, restrained surfaces |
+| Modern | flat solid fills, hairline borders, consistent rounded corners, restrained surfaces |
 | Arabic-first | Cairo typography, correct RTL behavior throughout |
 
 Avoid playful, neon, decorative, cluttered, or generic admin-template styling.
 
 ## 3. Existing visual system
 
-The current interface uses the FTC2 Blue enterprise direction.
+The current interface follows the owner's hospital application look: one blue accent on neutral surfaces, a light sidebar with a solid blue active item, hairline borders, and soft depth. Its wallpaper and glass backgrounds are intentionally not used.
 
-- Primary: `#2F6BFF`
-- Secondary/accent: `#6D5EFC`
-- Navy navigation surface with a warm light workspace
+- Primary / accent: `#0A63D1` (dark theme text accent `#4DA3FF`); there is no second accent color
+- Light sidebar surface with a solid blue active item
 - Cairo typography and Arabic RTL support
 - Full light and dark theme support
 

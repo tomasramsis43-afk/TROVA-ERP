@@ -6,54 +6,53 @@
 
 ## 1. Core palette
 
+The palette is a single blue accent on neutral surfaces, with status colors. It follows the visual system of the owner's hospital application (colors, sidebar and screen look). The hospital application's wallpaper and glass backgrounds are **not** part of this palette; the page and login backgrounds keep their own styling.
+
 ### Light
 
 | Token | Value | Role |
 |---|---|---|
-| `--primary` | `#2f6bff` | Action, focus, active |
-| `--primary-2` | `#1f4fd8` | Hover / pressed |
-| `--accent` | `#6d5efc` | Secondary accent, gradient end |
-| `--accent-2` | `#5a4be0` | Accent deep |
-| `--bg` | `#f5f7fd` | App canvas |
-| `--bg-soft` | `#f2f5fc` | Secondary canvas |
+| `--primary` | `#0a63d1` | Action, focus, active |
+| `--primary-2` | `#084fa8` | Hover / pressed |
+| `--primary-soft` | `#e6f0fd` | Tinted fills |
+| `--primary-fill` | `#0a63d1` | Solid fill that carries white text (same in both themes) |
+| `--primary-fill-hover` | `#084fa8` | Hover for `--primary-fill` |
+| `--accent` | `#0a63d1` | Same blue; there is no second accent color |
+| `--bg` | `#f5f5f7` | App canvas |
+| `--bg-soft` | `#f5f5f7` | Secondary canvas |
 | `--card` | `#ffffff` | Surfaces |
-| `--text` | `#0d1b3e` | Primary text |
-| `--sub` | `#5c6b8a` | Secondary text |
-| `--line` | `#e6eaf4` | Borders/dividers |
-| `--ok` | `#0f9d63` | Success/positive |
-| `--warn` | `#d98300` | Warning |
-| `--danger` | `#e0454a` | Error/destructive |
-| `--side` | `#0b1736` | Sidebar base |
+| `--text` | `#1d1d1f` | Primary text |
+| `--text-2` | `#3a3a3c` | Secondary text |
+| `--sub` | `#55555a` | Muted text |
+| `--line` | `#e5e5ea` | Borders/dividers |
+| `--ok` | `#1b6b34` | Success/positive |
+| `--warn` | `#8a4b00` | Warning |
+| `--danger` | `#a4161a` | Error/destructive |
+| `--side` | `#ffffff` | Sidebar surface (light) |
 
 ### Dark
 
 | Token | Value | Role |
 |---|---|---|
-| `--primary` | `#6b95ff` | Action (raised for contrast) |
-| `--primary-2` | `#3d74ff` | Hover |
-| `--accent` | `#9a8dff` | Accent |
-| `--bg` | `#070d1d` | Canvas |
-| `--bg-soft` | `#0b1428` | Secondary |
-| `--card` | `#101a33` | Surfaces |
-| `--text` | `#eaf0ff` | Text |
-| `--sub` | `#9aabc9` | Secondary |
-| `--line` | `#22304f` | Borders |
-| `--ok` | `#3ddc97` | Success |
-| `--warn` | `#ffc266` | Warning |
-| `--danger` | `#ff7b81` | Danger |
-| `--side` | `#0a1430` | Sidebar |
+| `--primary` | `#4da3ff` | Action (raised for contrast) |
+| `--primary-2` | `#0a63d1` | Hover |
+| `--primary-fill` | `#0a63d1` | Solid fill with white text |
+| `--bg` | `#1e1e20` | Canvas |
+| `--bg-soft` | `#232326` | Secondary |
+| `--card` | `#2a2a2d` | Surfaces |
+| `--text` | `#f5f5f7` | Text |
+| `--sub` | `#b4b4ba` | Secondary |
+| `--line` | `#3a3a3e` | Borders |
+| `--ok` | `#5fd07f` | Success |
+| `--warn` | `#ffb454` | Warning |
+| `--danger` | `#ff7a73` | Danger |
+| `--side` | `#2a2a2d` | Sidebar surface |
 
 ---
 
-## 2. Gradients
+## 2. Solid fills (no gradients)
 
-| Token | Value | Use |
-|---|---|---|
-| `--grad` | `linear-gradient(135deg,#2f6bff,#5a4be0)` | Primary button, active nav |
-| `--grad-hover` | `linear-gradient(135deg,#3d74ff,#6d5efc)` | Hover |
-| Sidebar | `radial-gradient(220px 150px at 72% 0%, rgba(107,149,255,.22), transparent), linear-gradient(180deg,#0c1838,#0a142f 55%,#081126)` | Frame |
-
-Gradient is a **signal**, not a background. Use at most one gradient surface per view.
+`--grad` and `--grad-hover` keep their names so existing components keep working, but their values are now solid colors (`--primary-fill` and `--primary-fill-hover`). Use them for the primary button and the active navigation item. Do not introduce new gradients on controls, cards, or data marks.
 
 ---
 
@@ -89,9 +88,9 @@ Dark mode elevation is expressed by **lighter surfaces and borders**, not heavie
 Ordered for categorical series (max 6):
 
 1. `--primary`
-2. `--accent`
-3. `--ok`
-4. `--warn`
+2. `--ok`
+3. `--warn`
+4. `--danger`
 5. `#4aa8ff` (info blue)
 6. `--sub`
 
@@ -103,7 +102,7 @@ Rules: emphasize the primary series; others at reduced saturation; never rainbow
 
 - Body text on card: `--text` on `--card` → AA+.
 - Muted text: `--sub` on `--card` → verify ≥4.5:1; do not go lighter.
-- Primary button: white on `--grad` → AA for ≥14px bold.
+- Primary button: white on `--primary-fill` (`#0a63d1`) → AA.
 - Danger text on light: use `--danger` at 600 weight, not thin.
 - Focus ring: 3px `--ring` around any control.
 
@@ -116,12 +115,12 @@ Rules: emphasize the primary series; others at reduced saturation; never rainbow
 - Color-only meaning.
 - Pure black `#000` text or pure white backgrounds in dark mode.
 - Neon/saturated tints as large fills.
-- Gradients on data marks.
+- Gradients on controls, cards, or data marks.
 
 ---
 
 ## 8. Accessibility notes
 
-- Dark mode raises primary lightness (`#6b95ff`) for contrast on `#070d1d`.
+- Dark mode raises primary lightness (`#4da3ff`) for contrast on `#1e1e20`.
 - Dark surfaces are never pure black to reduce halation.
 - Disabled states keep text legible (opacity ≥ 0.55).

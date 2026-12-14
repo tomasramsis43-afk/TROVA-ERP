@@ -25,10 +25,10 @@
 
 | # | Component | Props | States / behavior | Gaps |
 |---|---|---|---|---|
-| 1 | `Button` | `variant: primary \| ghost \| soft \| danger \| danger-ghost`, `size: sm \| lg`, `icon`, `loading`, `block` | loading spinner, disabled | no `asChild`/link variant; primary is gradient |
+| 1 | `Button` | `variant: primary \| ghost \| soft \| danger \| danger-ghost`, `size: sm \| lg`, `icon`, `loading`, `block` | loading spinner, disabled | no `asChild`/link variant; primary is a solid fill |
 | 2 | `IconButton` | `icon`, `title`, `danger` | hover/active | fixed size; no size prop |
 | 3 | `Card` | `children`, `className`, `style` | — | no elevation/variant prop |
-| 4 | `CardHead` | `title`, `sub`, `children` (actions) | — | title always renders the gradient bar via CSS |
+| 4 | `CardHead` | `title`, `sub`, `children` (actions) | — | title always renders the accent bar via CSS |
 | 5 | `PageHeader` | `title`, `sub`, `children` (actions) | — | no breadcrumbs slot |
 | 6 | `Field` | `label`, `required`, `hint`, `error`, `className`, optional `id`, `children` | auto id, linked label, `aria-describedby`, `aria-invalid`, alert errors | single-child linking; multiple controls need explicit ids/labels |
 | 7 | `Input` | native input props, forwarded ref | focus ring, disabled | no error/invalid styling prop |
