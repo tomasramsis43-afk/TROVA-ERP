@@ -71,6 +71,14 @@ Still open (decisions or verification needed; none were changed):
 
 API module `crm` (tickets, follow-ups, leads, customer profile, dashboard), web screens under `/crm`, role `CUSTOMER_SERVICE`, permission resource `crm`, migration `0046_crm`, e2e spec `apps/api/test/crm.e2e.spec.ts`. Web typecheck, tests, build and the web/API route audit passed locally; database-backed checks run in CI. The screens were not exercised in a browser against a live API.
 
+## Visual identity and navigation — 2026-12-14 (branch `feat/hospital-look`)
+
+Web and mobile adopt the owner's hospital application look: one blue accent (`#0a63d1`) on neutral surfaces, solid fills instead of gradients, 12px radii. The web shell replaces the fixed sidebar with a floating bottom dock (search, permission-filtered shortcuts, All) and opens the full menu as a drawer. Page and login backgrounds were intentionally left unchanged.
+
+Checks run on this branch: web `typecheck`, web tests (16 passed), `audit:web-api` (0 mismatches), web `build`; mobile `typecheck` and tests (143 passed). The real web app was run against a disposable local PostgreSQL (migrations and seed applied) and screenshotted signed in at desktop and phone widths, in light and dark. Not done: the mobile screens were not viewed on a device; an Android preview build was started on EAS.
+
+Seen during that run and not changed (it happens on the login page, before this change): the service worker registration is redirected to the login page, and `GET /api/auth/me` returns 404.
+
 ## Maintenance rules
 
 - Update this page only after checks have actually been run; include the date, exact workflow/commands, and pass/fail outcome.

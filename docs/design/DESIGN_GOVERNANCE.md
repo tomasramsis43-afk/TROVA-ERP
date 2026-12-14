@@ -78,7 +78,7 @@ Current primitives live in `apps/web/components/ui.tsx`; the extended design-sys
 1. One primary action per view.
 2. Solid `--primary-fill` reserved for the primary action and active navigation (no gradients).
 3. Cards: radius `--r` (12px), `--card`, `--shadow-sm`, `1px var(--line)`.
-4. Sidebar: light `--side` surface, `1px var(--line)`, radius `--r`, 260px expanded.
+4. Navigation: a floating bottom dock (search, permission-filtered shortcuts, «الكل» / All) on every screen size; the full menu is an on-demand drawer (light `--side` surface, radius `--r`, up to 260px) that closes on Escape, backdrop, or navigation.
 5. Numeric data: mono, tabular, LTR, end-aligned.
 6. Text contrast ≥ 4.5:1.
 7. Focus ring always visible.
