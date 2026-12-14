@@ -104,7 +104,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     section: { color: c.sub, fontSize: 11, fontFamily: font.bold, marginTop: 18, marginBottom: 8, marginHorizontal: 2 },
     row: {
       flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderWidth: 1,
-      borderColor: c.border, borderRadius: 16, padding: 12, marginBottom: 8,
+      borderColor: c.border, borderRadius: 12, padding: 12, marginBottom: 8,
     },
     rowPressed: { backgroundColor: c.cream },
     rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },

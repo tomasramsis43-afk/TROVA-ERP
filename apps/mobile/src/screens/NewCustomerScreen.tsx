@@ -76,8 +76,8 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28 },
     title: { color: c.text, fontSize: 22, fontFamily: font.extra, letterSpacing: -0.4, marginBottom: 14 },
     label: { color: c.sub, fontSize: 11, fontFamily: font.bold, marginBottom: 6, marginTop: 10 },
-    input: { backgroundColor: c.card, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 12, fontSize: 15, fontFamily: font.regular },
-    button: { backgroundColor: c.primary, borderRadius: 16, padding: 15, alignItems: 'center', marginTop: 18 },
+    input: { backgroundColor: c.card, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, fontSize: 15, fontFamily: font.regular },
+    button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 18 },
     buttonDisabled: { opacity: 0.5 },
     buttonText: { color: '#fff', fontSize: 15, fontFamily: font.bold },
   });

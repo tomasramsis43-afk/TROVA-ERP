@@ -66,14 +66,14 @@ export function PinLockScreen({ onUnlock }: { onUnlock: () => void }) {
 function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof useTheme>['font']) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    card: { width: '100%', maxWidth: 320, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 24, padding: 24, alignItems: 'center' },
-    icon: { width: 56, height: 56, borderRadius: 18, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+    card: { width: '100%', maxWidth: 320, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 24, alignItems: 'center' },
+    icon: { width: 56, height: 56, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
     title: { color: c.text, fontSize: 16, fontFamily: font.extra, marginBottom: 16 },
     dots: { flexDirection: 'row', gap: 12, marginBottom: 20 },
     dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: c.border, backgroundColor: 'transparent' },
-    dotOn: { backgroundColor: c.primary, borderColor: c.primary },
+    dotOn: { backgroundColor: c.primaryFill, borderColor: c.primaryFill },
     keypad: { flexDirection: 'row', flexWrap: 'wrap', width: 240, justifyContent: 'center' },
-    key: { width: 72, height: 56, margin: 4, borderRadius: 14, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
+    key: { width: 72, height: 56, margin: 4, borderRadius: 10, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
     keyText: { color: c.text, fontSize: 20, fontFamily: font.extra },
   });
 }

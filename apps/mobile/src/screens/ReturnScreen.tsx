@@ -92,7 +92,7 @@ export function ReturnScreen({ onSaved }: { onSaved: () => void }) {
   const toggle = <T extends string>(options: [T, string][], value: T, set: (v: T) => void) => (
     <View style={s.row}>
       {options.map(([k, label]) => (
-        <Pressable key={k} style={[s.ghost, { flex: 1, marginHorizontal: 4, backgroundColor: value === k ? c.primary : 'transparent' }]} onPress={() => set(k)}>
+        <Pressable key={k} style={[s.ghost, { flex: 1, marginHorizontal: 4, backgroundColor: value === k ? c.primaryFill : 'transparent' }]} onPress={() => set(k)}>
           <Text style={{ color: value === k ? '#fff' : c.text }}>{label}</Text>
         </Pressable>
       ))}
@@ -109,7 +109,7 @@ export function ReturnScreen({ onSaved }: { onSaved: () => void }) {
         keyExtractor={(x) => x.id}
         style={{ marginBottom: 10 }}
         renderItem={({ item }) => (
-          <Pressable style={[s.ghost, { marginEnd: 8, backgroundColor: customer === item.id ? c.primary : 'transparent' }]} onPress={() => setCustomer(customer === item.id ? null : item.id)}>
+          <Pressable style={[s.ghost, { marginEnd: 8, backgroundColor: customer === item.id ? c.primaryFill : 'transparent' }]} onPress={() => setCustomer(customer === item.id ? null : item.id)}>
             <Text style={{ color: customer === item.id ? '#fff' : c.text }}>{pick(item.nameAr, item.nameEn)}</Text>
           </Pressable>
         )}

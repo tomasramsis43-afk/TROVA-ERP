@@ -80,13 +80,13 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
     title: { color: c.text, fontSize: 16, fontFamily: font.extra, marginBottom: 16, textAlign: 'center' },
-    button: { backgroundColor: c.primary, borderRadius: 16, padding: 15, alignItems: 'center', marginTop: 12 },
+    button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 12 },
     buttonText: { color: '#fff', fontSize: 15, fontFamily: font.bold },
     cancelBtn: { marginTop: 14, padding: 10 },
     cancelText: { color: c.sub, fontSize: 13, fontFamily: font.bold },
     camera: { flex: 1, width: '100%' },
     bar: { position: 'absolute', bottom: 30, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
     closeBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
-    captureBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff' },
+    captureBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: c.primaryFill, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff' },
   });
 }

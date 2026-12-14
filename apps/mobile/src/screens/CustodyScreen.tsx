@@ -89,7 +89,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     hero: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 20, padding: 16, gap: 4 },
     big: { color: c.text, fontSize: 28, fontFamily: font.extra },
     section: { color: c.sub, fontSize: 11, fontFamily: font.bold, marginTop: 18, marginBottom: 8 },
-    card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 12, marginBottom: 8, gap: 6 },
+    card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, marginBottom: 8, gap: 6 },
     line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     text: { color: c.text, fontSize: 13, fontFamily: font.bold },
     sub: { color: c.sub, fontSize: 11, fontFamily: font.regular },

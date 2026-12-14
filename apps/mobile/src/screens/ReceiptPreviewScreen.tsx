@@ -99,7 +99,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     total: { color: '#111', fontSize: 15, fontFamily: font.extra, marginTop: 8 },
     note: { color: '#777', fontSize: 10, fontFamily: font.regular, marginTop: 6 },
     foot: { color: '#111', fontSize: 11, fontFamily: font.regular, textAlign: 'center', marginTop: 8 },
-    button: { backgroundColor: c.primary, borderRadius: 16, padding: 15, alignItems: 'center', marginTop: 18 },
+    button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 18 },
     buttonText: { color: '#fff', fontSize: 15, fontFamily: font.bold },
     ghost: { alignItems: 'center', padding: 12 },
   });
