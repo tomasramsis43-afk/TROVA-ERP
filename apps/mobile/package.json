@@ -9,8 +9,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "jest",
-    "eas-build-post-install": "node scripts/eas-tar-compat.js"
+    "test": "jest"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.2.3",
