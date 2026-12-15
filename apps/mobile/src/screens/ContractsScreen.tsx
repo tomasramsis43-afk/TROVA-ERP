@@ -97,7 +97,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
   return StyleSheet.create({
     content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28 },
     title: { color: c.text, fontSize: 22, fontFamily: font.extra },
-    meta: { color: c.sub, fontSize: 10, fontFamily: font.regular, marginTop: 3 },
+    meta: { color: c.sub, fontSize: 11.5, fontFamily: font.regular, marginTop: 3 },
     card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 13, marginTop: 10 },
     cardTitle: { color: c.text, fontSize: 13, fontFamily: font.extra, marginBottom: 4 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, borderTopWidth: 1, borderColor: c.border },

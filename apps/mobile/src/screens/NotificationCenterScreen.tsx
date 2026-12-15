@@ -116,15 +116,15 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     title: { color: c.text, fontSize: 22, fontFamily: font.extra },
     badge: { backgroundColor: c.primaryFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
     badgeMuted: { backgroundColor: c.soft },
-    badgeText: { color: '#fff', fontSize: 10, fontFamily: font.bold },
+    badgeText: { color: '#fff', fontSize: 11.5, fontFamily: font.bold },
     card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 13, marginBottom: 9 },
     cardRead: { opacity: 0.65 },
     icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     cardTitle: { color: c.text, fontSize: 13, fontFamily: font.extra, flexShrink: 1 },
-    meta: { color: c.sub, fontSize: 11, fontFamily: font.regular, marginTop: 3 },
+    meta: { color: c.sub, fontSize: 12, fontFamily: font.regular, marginTop: 3 },
     dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.danger },
     empty: { alignItems: 'center', gap: 8, paddingTop: 60 },
-    footnote: { color: c.sub, fontSize: 9, fontFamily: font.regular, textAlign: 'center', marginTop: 16 },
+    footnote: { color: c.sub, fontSize: 11, fontFamily: font.regular, textAlign: 'center', marginTop: 16 },
   });
 }

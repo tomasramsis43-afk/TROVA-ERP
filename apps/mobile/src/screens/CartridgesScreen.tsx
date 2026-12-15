@@ -63,12 +63,12 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
   return StyleSheet.create({
     content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28 },
     title: { color: c.text, fontSize: 22, fontFamily: font.extra },
-    meta: { color: c.sub, fontSize: 10, fontFamily: font.regular, marginTop: 3 },
+    meta: { color: c.sub, fontSize: 11.5, fontFamily: font.regular, marginTop: 3 },
     card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 13, marginTop: 10 },
     rowTitle: { color: c.text, fontSize: 13, fontFamily: font.extra },
     row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingTop: 6, marginTop: 6, borderTopWidth: 1, borderColor: c.border },
     waBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderWidth: 1, borderColor: c.border, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 12, marginTop: 10 },
-    waText: { color: c.primary, fontSize: 11, fontFamily: font.bold },
+    waText: { color: c.primary, fontSize: 12, fontFamily: font.bold },
     stage: { flex: 1, fontSize: 12, fontFamily: font.bold },
   });
 }

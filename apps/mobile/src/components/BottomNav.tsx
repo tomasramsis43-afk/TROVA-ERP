@@ -24,7 +24,7 @@ export function BottomNav({ active, onSelect }: { active: NavKey; onSelect: (key
       paddingHorizontal: 6,
     },
     item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 2, minHeight: 52 },
-    label: { fontSize: 9, fontFamily: font.bold },
+    label: { fontSize: 11, fontFamily: font.bold },
     fabWrap: { flex: 1, alignItems: 'center' },
     fab: {
       width: 56,
@@ -43,7 +43,7 @@ export function BottomNav({ active, onSelect }: { active: NavKey; onSelect: (key
       borderWidth: 4,
       borderColor: c.bg,
     },
-    fabLabel: { fontSize: 9, fontFamily: font.bold, color: c.primary },
+    fabLabel: { fontSize: 11, fontFamily: font.bold, color: c.primary },
   });
 
   const item = (key: NavKey, icon: keyof typeof Ionicons.glyphMap, label: string) => {
