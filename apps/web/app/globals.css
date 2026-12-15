@@ -1239,3 +1239,42 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .contract-line { flex-wrap: wrap; }
   .contract-line .grow { flex-basis: 100%; }
 }
+
+/* ─────────────── طبقة الزجاج: أسطح شفافة مموّهة فوق الخلفية المائية ───────────────
+   اللون الرمادي المزرق والنعومة مأخوذان من برنامج المستشفى. الخلفية نفسها لم تتغيّر.
+   الحقول والقوائم المنسدلة تبقى معتمة ليظل النص مقروءًا. */
+:root {
+  --glass: rgba(228, 235, 243, .80);
+  --glass-strong: rgba(236, 241, 247, .90);
+  --glass-line: rgba(255, 255, 255, .55);
+  --glass-blur: blur(22px) saturate(150%);
+  --glass-shadow: 0 18px 40px -22px rgba(2, 10, 30, .65), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+:root[data-theme='dark'] {
+  --glass: rgba(34, 46, 64, .72);
+  --glass-strong: rgba(34, 46, 64, .86);
+  --glass-line: rgba(255, 255, 255, .14);
+  --glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --glass: rgba(34, 46, 64, .72);
+    --glass-strong: rgba(34, 46, 64, .86);
+    --glass-line: rgba(255, 255, 255, .14);
+    --glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+}
+.app .sidebar, .app .card, .app .kpi, .app .filter-bar, .app .dock-inner, .app .summary-cell,
+.modal, .drawer, .toast, .app .topbar {
+  background: var(--glass);
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.modal, .drawer { background: var(--glass-strong); }
+.app .card, .app .kpi, .modal { border-radius: 22px; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app .sidebar, .app .card, .app .kpi, .app .filter-bar, .app .dock-inner, .app .summary-cell,
+  .modal, .drawer, .toast, .app .topbar { background: var(--card); }
+}
