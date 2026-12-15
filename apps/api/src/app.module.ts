@@ -37,6 +37,7 @@ import { TreasuryModule } from './modules/treasury/treasury.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { AiModule } from './modules/ai/ai.module';
+import { AssistantModule } from './modules/assistant/assistant.module';
 import { EcommerceModule } from './modules/ecommerce/ecommerce.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -59,6 +60,7 @@ import { UsersModule } from './modules/users/users.module';
     WarehousesModule,
     OrganizationsModule,
     AiModule,
+    AssistantModule,
     EcommerceModule,
     WhatsAppModule,
     NotificationsModule,

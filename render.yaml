@@ -29,6 +29,8 @@ services:
         sync: false # https://yourdomain.com,http://localhost:3000,http://127.0.0.1:3000
       - key: TENANT_CROSS_ACCESS
         value: 'false' # disables the SYSTEM_ADMIN cross-tenant header (x-tenant-mode: all)
+      - key: GEMINI_API_KEY
+        sync: false # optional: Google AI Studio key for the in-app assistant (free tier); unset = the assistant screen says it is not configured
       - key: SENTRY_DSN
         sync: false # optional: DSN of the Sentry project trova-erp-api; unset = no error reporting
 

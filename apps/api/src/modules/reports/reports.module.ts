@@ -13,5 +13,6 @@ import { TradeReportsService } from './trade-reports.service';
   imports: [AccountingModule],
   controllers: [ReportsController],
   providers: [StatementsService, AgingReportService, DashboardService, ReportTablesService, ProfitabilityService, InventoryReportsService, TradeReportsService],
+  exports: [DashboardService],
 })
 export class ReportsModule {}
