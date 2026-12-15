@@ -9,4 +9,5 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/((?!api|_next|favicon.ico).*)'] };
+// Static files (fonts, service worker, manifest, offline page) are public: redirecting them to /login breaks the login page itself.
+export const config = { matcher: ['/((?!api|_next|favicon.ico|fonts/|sw.js|manifest.json|offline.html).*)'] };

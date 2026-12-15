@@ -28,14 +28,16 @@ Why Cairo: excellent Arabic shaping, strong Latin companion, wide weight range, 
 | Page title | 24–30px | 800 | 1.25 | `--text` |
 | Section title | 17–20px | 700 | 1.35 | `--text` |
 | Card title | 15–17px | 700 | 1.4 | `--text` |
-| Body | 13.5–15px | 500 | 1.6 | `--text` |
+| Body | 14–15px | 500 | 1.6 | `--text` |
 | Label | 12–13px | 600 | 1.4 | `--sub` |
 | Hint / caption | 11.5–12px | 500 | 1.5 | `--sub` |
 | KPI value | 26–32px | 800 | 1.1 | `--text` (mono) |
 | Table cell | 13px | 500 | 1.4 | `--text` |
 | Mono / code | 12.5–13px | 500 | 1.5 | `--text` |
 
-Base body size in the app is **13.5px** to support high information density without fatigue.
+Base body size in the app is **14px** (tables 13px, hints and badges at least 11.5px) to keep dense screens readable.
+
+Cairo is a variable font declared with `font-weight: 200 1000`, so every weight renders true. The files in `public/fonts/ftc2/` must be real WOFF2 (they start with the bytes `wOF2`) and stay outside the login redirect in `middleware.ts`; otherwise the browser silently falls back to a system font.
 
 ---
 

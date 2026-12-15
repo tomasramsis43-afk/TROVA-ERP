@@ -1,5 +1,5 @@
 /* ERP service worker: cache-first for static assets, network-first for API. */
-const CACHE = 'erp-static-v2';
+const CACHE = 'erp-static-v3';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {

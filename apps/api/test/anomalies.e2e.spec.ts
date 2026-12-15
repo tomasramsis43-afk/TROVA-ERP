@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
+import { AnomalyAlertsService } from '../src/modules/anomalies/anomaly-alerts.service';
+import { PushService } from '../src/modules/notifications/push.service';
 
 const enabled = Boolean(process.env.DATABASE_URL && process.env.SEED_ADMIN_EMAIL);
 const d = enabled ? describe : describe.skip;
@@ -45,5 +47,28 @@ d('anomalies (end to end, requires seeded PostgreSQL)', () => {
     const res = (await http.get('/anomalies?from=2020-01-01&to=2026-12-15').set(auth()).expect(200)).body;
     expect(res.to).toBe('2026-12-15');
     expect(res.from).toBe('2026-11-15');
+  });
+
+  it('pushes new mistakes to a manager phone once, then stays quiet', async () => {
+    const deviceToken = `ExponentPushToken[${uid()}${uid()}]`;
+    await http.post('/push/devices').set(auth()).send({ token: deviceToken, platform: 'android' }).expect(204);
+    const push = app.get(PushService);
+    const alerts = app.get(AnomalyAlertsService);
+    const previous = process.env.ANOMALY_PUSH_MIN_SEVERITY;
+    process.env.ANOMALY_PUSH_MIN_SEVERITY = 'LOW';
+    try {
+      await http.post('/customers').set(auth()).send({ code: `PA-${uid()}`, nameAr: 'عميل للتنبيه', nameEn: 'Alert' }).expect(201);
+      const sentTo = () => push.sent.filter((m) => m.to === deviceToken);
+      expect(await alerts.run(new Date())).toBeGreaterThanOrEqual(1);
+      expect(sentTo()).toHaveLength(1);
+      expect(sentTo()[0]).toMatchObject({ data: { target: 'alerts' } });
+      expect(sentTo()[0].title).toMatch(/خطأ جديد/);
+      await alerts.run(new Date());
+      expect(sentTo()).toHaveLength(1);
+    } finally {
+      if (previous === undefined) delete process.env.ANOMALY_PUSH_MIN_SEVERITY;
+      else process.env.ANOMALY_PUSH_MIN_SEVERITY = previous;
+      await http.post('/push/devices/remove').set(auth()).send({ token: deviceToken }).expect(204);
+    }
   });
 });

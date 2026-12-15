@@ -5,7 +5,7 @@ export interface PushMessage {
   title: string;
   body: string;
   /** Where the phone opens when the notification is tapped. */
-  data?: { target: 'today' | 'contracts' | 'sync' };
+  data?: { target: 'today' | 'contracts' | 'sync' | 'alerts' };
 }
 
 interface ExpoTicket {
