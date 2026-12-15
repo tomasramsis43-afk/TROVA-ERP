@@ -19,9 +19,9 @@ const PLAN_INCLUDE = {
 
 type PlanRow = Prisma.VisitPlanGetPayload<{ include: typeof PLAN_INCLUDE }>;
 
-export function todayUtc(now = new Date()): Date {
-  return toDate(now.toISOString());
-}
+/** Today on the business's own calendar (Egypt by default); kept here because plan code imports it from this module. */
+export { businessToday } from '../../common/utils/business-day';
+import { businessToday } from '../../common/utils/business-day';
 
 /** A stop is VISITED once a visit is logged for it; it is MISSED when its day has passed without one. */
 export function stopStatus(visited: boolean, planDate: Date, today: Date): StopStatus {
@@ -84,7 +84,7 @@ export class VisitPlansService {
 
   async create(dto: CreateVisitPlanDto, user: AuthUser) {
     const planDate = toDate(dto.planDate);
-    if (planDate < todayUtc()) throw new BadRequestException('A visit plan cannot be made for a past day');
+    if (planDate < businessToday()) throw new BadRequestException('A visit plan cannot be made for a past day');
     const rep = await this.prisma.representative.findUnique({ where: { id: dto.representativeId }, select: { id: true, isActive: true } });
     if (!rep || !rep.isActive) throw new BadRequestException('Representative not found or inactive');
     await this.assertCustomers(dto.items.map((i) => i.customerId));
@@ -142,7 +142,7 @@ export class VisitPlansService {
     const plan = await this.prisma.visitPlan.findUnique({ where: { id }, select: { id: true, status: true, planDate: true } });
     if (!plan) throw new NotFoundException('Visit plan not found');
     if (plan.status === 'CANCELLED') throw new BadRequestException('A cancelled plan cannot be changed');
-    if (plan.planDate < todayUtc()) throw new BadRequestException('A plan for a past day cannot be changed');
+    if (plan.planDate < businessToday()) throw new BadRequestException('A plan for a past day cannot be changed');
     return plan;
   }
 
@@ -176,7 +176,7 @@ export class VisitPlansService {
     });
     const key = (rep: string, customer: string, day: Date) => `${rep}|${customer}|${day.toISOString().slice(0, 10)}`;
     const byKey = new Map(visits.map((v) => [key(v.representativeId, v.customerId, v.visitDate), v]));
-    const today = todayUtc();
+    const today = businessToday();
     for (const p of plans) {
       result.set(p.id, p.items.map((item) => {
         const v = byKey.get(key(p.representativeId, item.customerId, p.planDate));

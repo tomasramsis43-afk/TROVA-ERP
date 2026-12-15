@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { todayISO } from '../core/fieldDay';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -26,7 +27,7 @@ export function ExpenseScreen({ onSaved }: { onSaved: () => void }) {
   const st = React.useMemo(() => makeStyles(c, font), [c, font]);
   const [category, setCategory] = useState<ExpenseCategory>('FUEL');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);

@@ -12,15 +12,16 @@ This file lists limitations that still need validation or implementation. The ma
 ## Visit plans
 
 - A representative sees a sent plan on the next sync; there is no push notification when the office sends or edits it.
-- "Today" for plans and visits is the server's UTC date, so between midnight and 02:00/03:00 Egypt time the phone still shows the previous day's plan.
+- "Today" is the business day in `BUSINESS_TIMEZONE` (default `Africa/Cairo`) on the server and the phone's own local date on the phone; a phone set to the wrong date or time zone sees the wrong day.
 - One plan per representative per day; a cancelled plan is replaced (not kept) when a new plan is made for the same day. The audit log keeps the history.
 
 ## Contracts and installments
 
-- Confirming a maintenance visit recognises its revenue and records the cartridge changes, but does not take the cartridges out of stock; issue them separately (van stock or a stock movement).
+- Confirming a maintenance visit takes one cartridge per changed stage out of stock only for stages linked to a product in the filter model; unlinked stages move no stock. A technician's cartridges always come from their own van; the office can pick another warehouse or record the visit without stock.
 - On the phone, contracts appear only for the customers the technician serves (assigned to them, on their route, or on today's plan), and only as of the last sync; a contract signed after that appears on the next sync.
-- The phone signs contracts (device on installments from the technician's own van at the customer's price, or maintenance of an installed filter) and installs filters, offline. It cannot change a price, choose another warehouse or cash box, adjust or terminate a contract, or remove a filter; those stay on the web. The total shown on the phone is an estimate: the server computes the final value (VAT may apply).
-- There is no manual "defaulted" action; a contract becomes `DEFAULTED` only when it ends early with the balance kept as a debt.
+- The phone signs contracts (device on installments from the technician's own van at the customer's price, or maintenance of an installed filter) and installs filters, offline. It cannot change a price, choose another warehouse or cash box, adjust, terminate or mark a contract as defaulted; those stay on the web. The total shown on the phone is an estimate: the server computes the final value (VAT may apply).
+- Marking a contract as defaulted (and back) only changes its status; installments, entries and collection are unchanged. A contract ended early with the balance kept as a debt cannot be reactivated.
+- WhatsApp reminders open WhatsApp on the technician's phone with the message written; nothing is sent automatically, and only Egyptian mobile numbers get the button.
 - Ending a device contract early with the device returned runs the sales return and the termination as two idempotent steps; if the second fails, repeating the request completes it without a second return.
 - Installments carry no interest or late fees.
 

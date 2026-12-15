@@ -1,3 +1,4 @@
+import { businessToday } from '../../common/utils/business-day';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { PartyLedgerService } from '../parties/party-ledger.service';
@@ -30,7 +31,7 @@ export class SnapshotService {
     const asOf = new Date();
     const since = productsSince ? new Date(new Date(productsSince).getTime() - SnapshotService.OVERLAP_MS) : null;
     const profile = await this.reps.forUser(userId);
-    const todayDate = new Date(`${asOf.toISOString().slice(0, 10)}T00:00:00.000Z`);
+    const todayDate = businessToday(asOf);
     // Today's plan from the office; its customers are added to the phone's list even when they are off the route.
     const todayPlan = await this.plans.sentPlanFor(profile.id, todayDate);
     const planCustomerIds = todayPlan ? todayPlan.items.map((i) => i.customer.id) : [];
@@ -127,7 +128,7 @@ export class SnapshotService {
         id: true, number: true, kind: true, status: true, customerId: true, contractDate: true, months: true, totalValue: true,
         installments: { where: { status: { in: ['PENDING', 'PARTIAL'] } }, orderBy: { sequence: 'asc' }, select: { id: true, sequence: true, dueDate: true, amount: true, paidAmount: true } },
         visits: { where: { status: 'PLANNED' }, orderBy: { sequence: 'asc' }, select: { id: true, sequence: true, plannedDate: true, stageNos: true } },
-        customerFilter: { select: { filterModel: { select: { nameAr: true, nameEn: true, stages: { select: { stageNo: true, nameAr: true, nameEn: true } } } } } },
+        customerFilter: { select: { filterModel: { select: { nameAr: true, nameEn: true, stages: { select: { stageNo: true, nameAr: true, nameEn: true, productId: true } } } } } },
       },
     });
     const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -150,7 +151,7 @@ export class SnapshotService {
           plannedDate: day(v.plannedDate),
           stages: v.stageNos.map((n) => {
             const s = stages.find((x) => x.stageNo === n);
-            return { stageNo: n, nameAr: s?.nameAr ?? String(n), nameEn: s?.nameEn ?? null };
+            return { stageNo: n, nameAr: s?.nameAr ?? String(n), nameEn: s?.nameEn ?? null, productId: s?.productId ?? null };
           }),
         })),
       };

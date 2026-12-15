@@ -132,6 +132,15 @@ export class AdjustInstallmentDto {
   reason!: string;
 }
 
+/** Flags an active contract as defaulted (the customer stopped paying), or puts it back to active. */
+export class ContractDefaultDto {
+  @IsBoolean()
+  defaulted!: boolean;
+
+  @IsString() @MinLength(3) @MaxLength(300)
+  reason!: string;
+}
+
 export class RespreadDto {
   @IsInt() @Min(1) @Max(120)
   months!: number;
@@ -149,6 +158,17 @@ export class CompleteVisitDto {
 
   @IsOptional() @IsUUID()
   representativeId?: string;
+
+  /**
+   * Where the cartridges come from when the office confirms a visit without a technician's van. A technician's
+   * visit always takes them from their own van. Without either, no stock moves (the cartridges were issued apart).
+   */
+  @IsOptional() @IsUUID()
+  warehouseId?: string;
+
+  /** Office only: the cartridges were already issued another way, so nothing leaves stock now. */
+  @IsOptional() @IsBoolean()
+  skipStock?: boolean;
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;

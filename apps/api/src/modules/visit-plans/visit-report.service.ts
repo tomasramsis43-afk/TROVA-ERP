@@ -4,7 +4,7 @@ import { repScope } from '../../common/rep-scope';
 import { PrismaService } from '../../database/prisma.service';
 import { toDate } from '../accounting/dto/journal.dto';
 import { Lang, L, Table } from '../reports/export-tables';
-import { StopStatus, stopStatus, todayUtc } from './visit-plans.service';
+import { StopStatus, stopStatus, businessToday } from './visit-plans.service';
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ export class VisitReportService {
   async customerReport(customerId: string, user: AuthUser, q: { from?: string; to?: string }) {
     const customer = await this.prisma.customer.findUnique({ where: { id: customerId }, select: { id: true, code: true, nameAr: true, nameEn: true, phone: true, address: true } });
     if (!customer) throw new NotFoundException('Customer not found');
-    const today = todayUtc();
+    const today = businessToday();
     const from = q.from ? toDate(q.from) : new Date(today.getTime() - 180 * DAY);
     const to = q.to ? toDate(q.to) : new Date(today.getTime() + 30 * DAY);
     const scope = await repScope(this.prisma, user);

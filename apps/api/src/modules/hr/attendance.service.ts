@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AuthUser, branchScope } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../database/prisma.service';
 import { currentTenant, withOrganizationScope } from '../../database/tenant-context';
+import { businessToday } from '../../common/utils/business-day';
 import { toDate } from '../accounting/dto/journal.dto';
 import { RecordAttendanceDto } from './dto/hr.dto';
 
@@ -13,7 +14,7 @@ export class AttendanceService {
   async record(dto: RecordAttendanceDto, user: AuthUser) {
     const branch = branchScope(user);
     const date = toDate(dto.date);
-    if (date > toDate(new Date().toISOString())) throw new BadRequestException('Cannot record attendance in the future');
+    if (date > businessToday()) throw new BadRequestException('Cannot record attendance in the future');
     const checkIn = dto.checkIn ? new Date(dto.checkIn) : undefined;
     const checkOut = dto.checkOut ? new Date(dto.checkOut) : undefined;
     if (checkIn && checkOut && checkOut < checkIn) throw new BadRequestException('Check-out is before check-in');

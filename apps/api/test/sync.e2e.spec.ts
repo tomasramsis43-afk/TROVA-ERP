@@ -3,11 +3,13 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { businessDayIso } from '../src/common/utils/business-day';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 
 const enabled = Boolean(process.env.DATABASE_URL && process.env.SEED_ADMIN_EMAIL);
 const d = enabled ? describe : describe.skip;
-const today = new Date().toISOString().slice(0, 10);
+// The server counts days on the business calendar (Egypt), so the tests do too.
+const today = businessDayIso();
 const uid = () => Math.random().toString(36).slice(2, 10);
 const n = (v: string | number) => Number(v);
 

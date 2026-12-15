@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { todayISO } from '../core/fieldDay';
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FilterView, dueCartridges } from '../core/filters';
 import { Customer, local } from '../db/database';
+import { cartridgeReminder, whatsappLink } from '../core/whatsapp';
 import { pick, t } from '../i18n';
 import { loadFilterViews } from './CustomerFilters';
 import { useTheme } from './theme';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /** The customers whose cartridges are due, from the phone's own data; a row opens the customer to record the change. */
 export function CartridgesScreen({ version, onCustomer }: { version: number; onCustomer: (customerId: string) => void }) {
@@ -39,6 +42,16 @@ export function CartridgesScreen({ version, onCustomer }: { version: number; onC
                 <Text style={[st.meta, { color: s.state === 'OVERDUE' ? c.danger : c.sub }]}>{s.dueDate}{s.state === 'OVERDUE' ? ` · ${t('stateOVERDUE')}` : ''}</Text>
               </View>
             ))}
+            {(() => {
+              const first = v.dueStages.reduce((a, s) => (s.dueDate < a ? s.dueDate : a), v.dueStages[0]?.dueDate ?? today());
+              const link = whatsappLink(cu?.phone, cartridgeReminder({ name: cu?.nameAr ?? '', stages: v.dueStages.map((s) => `${s.stageNo}. ${s.nameAr}`), dueDate: first < today() ? today() : first }));
+              return link ? (
+                <Pressable style={st.waBtn} onPress={() => void Linking.openURL(link).catch(() => Alert.alert(t('whatsappMissing')))} accessibilityRole="link">
+                  <Ionicons name="logo-whatsapp" size={15} color={c.primary} />
+                  <Text style={st.waText}>{t('whatsappRemind')}</Text>
+                </Pressable>
+              ) : null;
+            })()}
           </Pressable>
         );
       })}
@@ -54,6 +67,8 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 13, marginTop: 10 },
     rowTitle: { color: c.text, fontSize: 13, fontFamily: font.extra },
     row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingTop: 6, marginTop: 6, borderTopWidth: 1, borderColor: c.border },
+    waBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderWidth: 1, borderColor: c.border, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 12, marginTop: 10 },
+    waText: { color: c.primary, fontSize: 11, fontFamily: font.bold },
     stage: { flex: 1, fontSize: 12, fontFamily: font.bold },
   });
 }

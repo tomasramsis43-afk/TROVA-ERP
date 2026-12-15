@@ -65,6 +65,11 @@ export function pendingFilterChanges(outbox: OutboxItem[]): Map<string, PendingC
   return out;
 }
 
+/** Filters this phone already took away from their customer and has not sent yet: they are hidden straight away. */
+export function pendingFilterRemovals(outbox: OutboxItem[]): Set<string> {
+  return new Set(outbox.filter((o) => o.type === 'FILTER_REMOVE' && o.status === 'PENDING').map((o) => String(o.payload.filterId ?? '')).filter(Boolean));
+}
+
 /** The next change of a stage counts from its last change (or the installation day), exactly as the server does. */
 export function viewFilter(f: FieldFilter, pending: Map<string, PendingChange[]>, today: string): FilterView {
   const mine = pending.get(f.id) ?? [];

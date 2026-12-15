@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CartLine, CustomerPrice, PriceList, Product, applySale, estimateCartTotal, isPositiveQuantity, lineTotal, stockShortages } from '../core/cart';
-import { customerStatus, displayMoney } from '../core/fieldDay';
+import { customerStatus, displayMoney, todayISO } from '../core/fieldDay';
 import { format } from '../core/money';
 import { OutboxItem } from '../core/outbox';
 import { Receipt } from '../core/receipts';
@@ -99,7 +99,7 @@ export function SaleScreen({ customerId, onSaved }: { customerId: string | null;
       error: null,
       attempts: 0,
       payload: {
-        invoiceDate: now.toISOString().slice(0, 10),
+        invoiceDate: todayISO(now),
         paymentKind: payment,
         priceList,
         ...(customer ? { customerId: customer } : {}),
@@ -109,7 +109,7 @@ export function SaleScreen({ customerId, onSaved }: { customerId: string | null;
     const receipt: Receipt = {
       opId,
       kind: payment === 'CASH' ? 'CASH_SALE' : 'CREDIT_SALE',
-      date: now.toISOString().slice(0, 10),
+      date: todayISO(now),
       createdAt: now.toISOString(),
       customerId: customer,
       customerName: who ? pick(who.nameAr, who.nameEn) : null,

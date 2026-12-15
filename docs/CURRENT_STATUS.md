@@ -98,6 +98,15 @@ The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root
   - The "customers a technician serves" rule is now one shared function used by contracts and filters.
 - **Verified:** API typecheck; `contracts-field` e2e (5 tests, with the filter snapshot and the offline change); mobile typecheck and tests (30 suites, 152 tests including the schedule model); full API suite on a fresh database (115 suites, 587 tests); root lint and typecheck; `audit:web-api` (338 routes, 0 unmatched); `expo export --platform android`. Not run on a physical device.
 
+## Field gaps closed — 2026-12-15 (branch `feat/finish-gaps`)
+
+- **Cartridges from stock:** confirming a maintenance visit takes one cartridge per changed stage (stages linked to a product) out of the technician's van, or a warehouse the office picks, and posts COGS against inventory (migration `0051_visit_cartridge_stock`, additive). The phone refuses the visit when the van lacks a cartridge.
+- **Business day:** the API computes "today" in `BUSINESS_TIMEZONE` (default `Africa/Cairo`); the phone uses its local date.
+- **Contracts:** `POST /contracts/:id/default` (`contracts:terminate`) marks a contract as defaulted or back to active, with a reason, from the contract window on the web.
+- **Phone:** new sync operation `FILTER_REMOVE` for served customers; WhatsApp reminder buttons for the next installment and due cartridges.
+- **Web:** clearing both coordinates of a customer removes the saved location.
+- **Verified:** full API suite on a freshly migrated and seeded database (116 suites, 597 tests); root typecheck and lint; web tests (16) and production build; `audit:web-api` (339 routes, 0 unmatched, 0 rejected bodies); mobile typecheck and tests (165); `expo export --platform android`. Not run on a physical device.
+
 ## Contracts in the field app — 2026-12-15 (branch `feat/mobile-contracts`)
 
 - **Phone:**

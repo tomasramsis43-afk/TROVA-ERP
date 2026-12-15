@@ -118,7 +118,7 @@ See `.env.example` for the full list. Key categories:
 - Database: `DATABASE_URL`, `DIRECT_URL`, `POSTGRES_USER/PASSWORD/DB`
 - Redis: `REDIS_URL` (optional)
 - Rate limiting: `THROTTLE_*`, `RATE_LIMIT_AUTH_*`, `RATE_LIMIT_SYNC_*`, `RATE_LIMIT_REPORT_*`, `RATE_LIMIT_EXPORT_*`, `RATE_LIMIT_WEBHOOK_*`
-- API: `API_PORT`, `NODE_ENV`, `CORS_ORIGINS`
+- API: `API_PORT`, `NODE_ENV`, `CORS_ORIGINS`, optional `BUSINESS_TIMEZONE` (business day for plans, visits and contracts; default `Africa/Cairo`)
 - Auth: `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL_DAYS`
 - Tenant: `TENANT_CROSS_ACCESS`
 - Seed: `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`

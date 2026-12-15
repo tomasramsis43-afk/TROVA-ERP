@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { custodyByDay, custodyMovements } from '../core/custody';
-import { displayMoney } from '../core/fieldDay';
+import { displayMoney, todayISO } from '../core/fieldDay';
 import { RepProfile, local, receiptsAll } from '../db/database';
 import { Key, t } from '../i18n';
 import { Receipt } from '../core/receipts';
@@ -33,7 +33,7 @@ export function CustodyScreen({ version }: { version: number }) {
 
   useEffect(() => { void load(); }, [load, version]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const days = useMemo(() => custodyByDay(receipts ?? []), [receipts]);
   const movements = useMemo(() => custodyMovements(receipts ?? []).slice(0, 30), [receipts]);
   const todayRow = days.find((d) => d.date === today);

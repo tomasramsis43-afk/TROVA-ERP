@@ -1,17 +1,18 @@
 import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ContractView, checkCollection, pendingContractOps, viewContract } from '../core/contracts';
-import { displayMoney } from '../core/fieldDay';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ContractView, checkCollection, missingCartridges, pendingContractOps, takeCartridges, viewContract } from '../core/contracts';
+import { displayMoney, todayISO } from '../core/fieldDay';
 import { OutboxItem } from '../core/outbox';
 import { Receipt } from '../core/receipts';
 import { isValidDate, isValidMoney, moneyFromInput } from '../core/validation';
+import { installmentReminder, whatsappLink } from '../core/whatsapp';
 import { Customer, enqueue, local, saveOperation, store } from '../db/database';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /**
  * One contract in the field: what is still owed, collecting an installment into the technician's custody and
@@ -92,10 +93,20 @@ export function ContractScreen({ contractId, onBack, onSaved }: { contractId: st
     if (!isValidDate(visitDate)) return Alert.alert(t('date'));
     if (visitDate > today()) return Alert.alert(t('contractVisitFuture'));
     if (visitDate < view.contract.contractDate) return Alert.alert(t('contractVisitDate'));
+    const visit = view.visits.find((v) => v.id === visitId);
+    const van = await local.vanStock();
+    if (visit) {
+      const missing = missingCartridges(visit.stages, van);
+      if (missing.length) {
+        const products = new Map((await local.products()).map((p) => [p.id, p]));
+        return Alert.alert(t('contractVisitNoStock'), missing.map((id) => (products.get(id) ? pick(products.get(id)!.nameAr, products.get(id)!.nameEn) : id)).join('\n'));
+      }
+    }
     saving.current = true;
     const opId = Crypto.randomUUID();
     try {
       await enqueue({ opId, type: 'CONTRACT_VISIT', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0, payload: { visitId, doneAt: visitDate } });
+      if (visit) await local.setVanStock(takeCartridges(visit.stages, van));
     } catch {
       saving.current = false;
       return Alert.alert(t('saveFailed'));
@@ -128,6 +139,15 @@ export function ContractScreen({ contractId, onBack, onSaved }: { contractId: st
           </View>
         ) : null}
       </View>
+      {view.nextDue ? (() => {
+        const link = whatsappLink(customer?.phone, installmentReminder({ name: customer?.nameAr ?? '', contractNo: k.number, amount: displayMoney(view.nextDue.open), dueDate: view.nextDue.dueDate, overdue: view.nextDue.overdue }));
+        return link ? (
+          <Pressable style={st.waBtn} onPress={() => void Linking.openURL(link).catch(() => Alert.alert(t('whatsappMissing')))} accessibilityRole="link">
+            <Ionicons name="logo-whatsapp" size={16} color={c.primary} />
+            <Text style={st.waText}>{t('whatsappRemind')}</Text>
+          </Pressable>
+        ) : null;
+      })() : null}
       {view.pendingCollected !== '0.00' ? <Text style={st.pending}>{t('contractPendingCollected')}: {displayMoney(view.pendingCollected)}</Text> : null}
       {view.pendingVisits > 0 ? <Text style={st.pending}>{t('contractPendingVisits')}: {view.pendingVisits}</Text> : null}
 
@@ -226,6 +246,8 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     smallBtnText: { color: '#fff', fontSize: 11, fontFamily: font.bold },
     amountInput: { backgroundColor: c.bg, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 14, fontSize: 24, fontFamily: font.extra, textAlign: 'center' },
     input: { backgroundColor: c.bg, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, fontSize: 14, fontFamily: font.regular },
+    waBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingVertical: 10, marginTop: 10 },
+    waText: { color: c.primary, fontSize: 12, fontFamily: font.bold },
     button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 12, marginBottom: 6 },
     disabled: { opacity: 0.45 },
     buttonText: { color: '#fff', fontSize: 15, fontFamily: font.bold },

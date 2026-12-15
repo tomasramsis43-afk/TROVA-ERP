@@ -7,17 +7,18 @@ import { PageParams } from '../../common/utils/pagination';
 import { PrismaService } from '../../database/prisma.service';
 import { SystemAccountsService } from '../accounting/accounts/system-accounts.service';
 import { JournalPostingService, Tx } from '../accounting/journal/journal-posting.service';
+import { StockService } from '../inventory/stock.service';
 import { AuditService } from '../audit/audit.service';
 import { addMonths, isoDay } from '../filters/filter-schedule';
 import { PaymentKindDto, ReturnConditionDto } from '../sales/dto/sales.dto';
 import { SalesService } from '../sales/sales.service';
 import { VoucherTypeDto } from '../treasury/dto/treasury.dto';
 import { VouchersService } from '../treasury/vouchers.service';
-import { todayUtc } from '../visit-plans/visit-plans.service';
+import { businessToday } from '../visit-plans/visit-plans.service';
 import { TerminationChoice, TerminationFacts, defaultChoice, planTermination } from './termination';
 import { allocateFifo, installmentStatus, monthlyDueDates, planVisits, splitByWeight, splitEqual } from './contract-math';
 import {
-  AdjustInstallmentDto, CollectInstallmentDto, CompleteVisitDto, ContractKindDto, CreateContractDto, RespreadDto, TerminateContractDto,
+  AdjustInstallmentDto, CollectInstallmentDto, ContractDefaultDto, CompleteVisitDto, ContractKindDto, CreateContractDto, RespreadDto, TerminateContractDto,
   TerminationOptionsDto,
 } from './dto/contracts.dto';
 
@@ -45,6 +46,7 @@ export class ContractsService {
     private readonly posting: JournalPostingService,
     private readonly accounts: SystemAccountsService,
     private readonly audit: AuditService,
+    private readonly stock: StockService,
   ) {}
 
   // ---------------------------------------------------------------- create
@@ -304,7 +306,7 @@ export class ContractsService {
   private async scopeWhere(user: AuthUser): Promise<Prisma.ContractWhereInput | null> {
     const scope = await repScope(this.prisma, user);
     if (!scope.restricted) return null;
-    return { OR: [{ originRepresentativeId: scope.repId }, { customer: await servedCustomerWhere(this.prisma, scope, todayUtc()) }] };
+    return { OR: [{ originRepresentativeId: scope.repId }, { customer: await servedCustomerWhere(this.prisma, scope, businessToday()) }] };
   }
 
   private async assertInScope(user: AuthUser, contractId: string): Promise<void> {
@@ -340,7 +342,7 @@ export class ContractsService {
         },
       }),
     ]);
-    const today = todayUtc();
+    const today = businessToday();
     return {
       total,
       page: p.page,
@@ -359,7 +361,7 @@ export class ContractsService {
   /** Installments due on or before `until` (overdue first) on active contracts, for collection follow-up. */
   async dueInstallments(until: string | undefined, user: AuthUser) {
     const scoped = await this.scopeWhere(user);
-    const today = todayUtc();
+    const today = businessToday();
     const limit = until ? day(until) : addMonths(today, 0);
     const rows = await this.prisma.contractInstallment.findMany({
       where: {
@@ -396,7 +398,7 @@ export class ContractsService {
 
   async dueVisits(until: string | undefined, user: AuthUser) {
     const scoped = await this.scopeWhere(user);
-    const today = todayUtc();
+    const today = businessToday();
     const limit = until ? day(until) : addMonths(today, 0);
     const rows = await this.prisma.contractVisit.findMany({
       where: { status: 'PLANNED', plannedDate: { lte: limit }, contract: { status: { in: ['ACTIVE', 'COMPLETED', 'DEFAULTED'] }, ...(scoped ?? {}) } },
@@ -461,7 +463,7 @@ export class ContractsService {
   }
 
   private detail(c: ContractDetail) {
-    const today = todayUtc();
+    const today = businessToday();
     const delivered = c.visits.filter((v) => v.status === 'DONE').reduce((a, v) => a.plus(v.allocatedValue.toString()), new Decimal(0));
     return {
       ...this.header(c),
@@ -490,6 +492,10 @@ export class ContractsService {
         allocatedValue: v.allocatedValue.toFixed(2),
         status: v.status,
         doneAt: v.doneAt ? isoDay(v.doneAt) : null,
+        representativeId: v.representativeId,
+        /** Where the cartridges came from, and the entry booking their cost (null when none moved). */
+        stockWarehouseId: v.stockWarehouseId,
+        costEntryId: v.costEntryId,
         overdue: v.status === 'PLANNED' && v.plannedDate < today,
       })),
       termination: c.termination
@@ -596,6 +602,23 @@ export class ContractsService {
     return this.get(contractId, user);
   }
 
+  /** Flags an active contract as defaulted, or a defaulted one (not one ended by termination) as active again. */
+  async setDefaulted(id: string, dto: ContractDefaultDto, user: AuthUser) {
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${id} FOR UPDATE`;
+      const c = await tx.contract.findUnique({ where: { id }, include: { termination: { select: { id: true } } } });
+      if (!c) throw new NotFoundException('Contract not found');
+      const target = dto.defaulted ? 'DEFAULTED' : 'ACTIVE';
+      if (c.status === target) return false;
+      if (dto.defaulted && c.status !== 'ACTIVE') throw new BadRequestException('Only an active contract can be marked as defaulted');
+      if (!dto.defaulted && (c.status !== 'DEFAULTED' || c.termination)) throw new BadRequestException('Only a defaulted contract that was not terminated can be reactivated');
+      await tx.contract.update({ where: { id }, data: { status: target } });
+      return true;
+    });
+    if (updated) await this.audit.record({ userId: user.id, action: 'UPDATE', entity: 'Contract', entityId: id, newData: { status: dto.defaulted ? 'DEFAULTED' : 'ACTIVE' }, reason: dto.reason });
+    return this.get(id, user);
+  }
+
   /** Spreads everything still unpaid equally over a new number of months. Paid amounts never move. */
   async respread(id: string, dto: RespreadDto, user: AuthUser) {
     await this.prisma.$transaction(async (tx) => {
@@ -612,7 +635,7 @@ export class ContractsService {
       }
       await tx.contractInstallment.deleteMany({ where: { id: { in: open.filter((i) => i.status === 'PENDING').map((i) => i.id) } } });
       const nextSeq = Math.max(0, ...c.installments.map((i) => i.sequence)) + 1;
-      const today = todayUtc();
+      const today = businessToday();
       const first = dto.firstDueDate ? day(dto.firstDueDate) : addMonths(today, 1);
       if (first < c.contractDate) throw new BadRequestException('An installment cannot be due before the contract date');
       const amounts = splitEqual(unpaid, dto.months);
@@ -640,6 +663,7 @@ export class ContractsService {
     const scope = await repScope(this.prisma, user);
     if (scope.restricted) {
       if (dto.representativeId && dto.representativeId !== scope.repId) throw new ForbiddenException('A technician confirms visits as themselves');
+      if (dto.warehouseId || dto.skipStock) throw new ForbiddenException("A technician's cartridges always come from their own van");
       dto = { ...dto, representativeId: scope.repId };
       const visit = await this.prisma.contractVisit.findUnique({ where: { id: visitId }, select: { contractId: true } });
       if (!visit) throw new NotFoundException('Visit not found');
@@ -653,10 +677,11 @@ export class ContractsService {
       if (v.contract.status === 'CANCELLED') throw new BadRequestException('This contract was cancelled');
       const doneAt = day(dto.doneAt);
       if (doneAt < v.contract.contractDate) throw new BadRequestException('A visit cannot be done before the contract date');
-      if (doneAt > todayUtc()) throw new BadRequestException('A visit cannot be confirmed for a future day');
-      if (dto.representativeId && !(await tx.representative.findUnique({ where: { id: dto.representativeId }, select: { id: true } }))) {
-        throw new BadRequestException('Technician not found');
-      }
+      if (doneAt > businessToday()) throw new BadRequestException('A visit cannot be confirmed for a future day');
+      const rep = dto.representativeId
+        ? await tx.representative.findUnique({ where: { id: dto.representativeId }, select: { id: true, vehicle: { select: { warehouseId: true } } } })
+        : null;
+      if (dto.representativeId && !rep) throw new BadRequestException('Technician not found');
       const value = dec(v.allocatedValue.toString());
       let revenueEntryId: string | null = null;
       if (value.gt(0)) {
@@ -686,11 +711,77 @@ export class ContractsService {
           })),
         });
       }
-      await tx.contractVisit.update({ where: { id: visitId }, data: { status: 'DONE', doneAt, representativeId: dto.representativeId ?? null, revenueEntryId } });
+      // The cartridges changed leave stock: the office's chosen warehouse, else the technician's van.
+      if (dto.skipStock && dto.warehouseId) throw new BadRequestException('Choose a warehouse or skip the stock, not both');
+      const warehouseId = dto.skipStock ? null : dto.warehouseId ?? rep?.vehicle?.warehouseId ?? null;
+      const costEntryId = warehouseId ? await this.issueCartridges(tx, v, warehouseId, doneAt, user.id) : null;
+      await tx.contractVisit.update({
+        where: { id: visitId },
+        data: { status: 'DONE', doneAt, representativeId: dto.representativeId ?? null, revenueEntryId, stockWarehouseId: warehouseId, costEntryId },
+      });
       return v.contractId;
     });
     await this.audit.record({ userId: user.id, action: 'UPDATE', entity: 'ContractVisit', entityId: visitId, newData: dto as unknown as Prisma.InputJsonValue });
     return this.get(contractId, user);
+  }
+
+  /**
+   * One cartridge per changed stage whose filter stage names a catalogue product, at the current average cost:
+   * cost of sales against inventory (or van stock for a vehicle). Stock may not go negative: load the van first.
+   */
+  private async issueCartridges(
+    tx: Tx,
+    v: { id: string; sequence: number; customerFilterId: string | null; stageNos: number[]; contract: { number: number } },
+    warehouseId: string,
+    doneAt: Date,
+    actorId: string,
+  ): Promise<string | null> {
+    if (!v.customerFilterId || !v.stageNos.length) return null;
+    const unit = await tx.customerFilter.findUniqueOrThrow({
+      where: { id: v.customerFilterId },
+      select: { filterModel: { select: { stages: { where: { stageNo: { in: v.stageNos }, productId: { not: null } }, select: { stageNo: true, productId: true } } } } },
+    });
+    const items = unit.filterModel.stages.sort((a, b) => a.stageNo - b.stageNo);
+    if (!items.length) return null;
+    const warehouse = await tx.warehouse.findUnique({ where: { id: warehouseId }, select: { type: true, isActive: true } });
+    if (!warehouse || !warehouse.isActive) throw new BadRequestException('Warehouse not found or inactive');
+    await this.stock.lockBalances(tx, items.map((i) => ({ warehouseId, productId: i.productId! })));
+    let cost = new Decimal(0);
+    for (const i of items) {
+      const r = await this.stock.apply(tx, {
+        type: 'SALE_OUT',
+        direction: 'OUT',
+        warehouseId,
+        productId: i.productId!,
+        quantity: new Decimal(1),
+        movementDate: doneAt,
+        source: 'CONTRACT_VISIT',
+        sourceId: v.id,
+        idempotencyKey: `contract-visit:${v.id}:stage:${i.stageNo}`,
+        note: `Contract #${v.contract.number}, visit ${v.sequence}, stage ${i.stageNo}`,
+        createdById: actorId,
+      });
+      cost = cost.plus(dec(r.movement.unitCost.toString()));
+    }
+    const value = roundMoney(cost);
+    if (value.lte(0)) return null;
+    const acc = await this.accounts.resolve(['COGS', 'INVENTORY', 'VEHICLE_STOCK'], tx);
+    const { entry } = await this.posting.post(
+      {
+        entryDate: doneAt,
+        description: `Cartridges, contract #${v.contract.number} visit ${v.sequence}`,
+        source: 'CONTRACT_VISIT',
+        sourceId: v.id,
+        idempotencyKey: `journal:contract-visit-cost:${v.id}`,
+        createdById: actorId,
+        lines: [
+          { accountId: acc.COGS, debit: value, credit: 0 },
+          { accountId: warehouse.type === 'VEHICLE' ? acc.VEHICLE_STOCK : acc.INVENTORY, debit: 0, credit: value },
+        ],
+      },
+      tx,
+    );
+    return entry.id;
   }
 
   // ---------------------------------------------------------------- early termination (ADR 0002, 5B)
@@ -773,7 +864,7 @@ export class ContractsService {
     const plan = this.plan(first.facts, choice);
     if (plan.writtenOff.gt(0) && !user.permissions.includes('contracts:approve')) throw new ForbiddenException('Writing off a debt needs contracts:approve');
     if (plan.refund.gt(0) && !dto.refundAccountId) throw new BadRequestException('Choose the cash box or bank the refund is paid from');
-    const date = dto.terminationDate ? dto.terminationDate.slice(0, 10) : isoDay(todayUtc());
+    const date = dto.terminationDate ? dto.terminationDate.slice(0, 10) : isoDay(businessToday());
     if (day(date) < first.c.contractDate) throw new BadRequestException('A contract cannot end before it starts');
 
     // A returned device goes back through the ordinary sales return (idempotent by key), which credits the whole sale.

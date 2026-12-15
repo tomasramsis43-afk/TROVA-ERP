@@ -2699,6 +2699,10 @@ model ContractVisit {
   representativeId String?
   /// The entry moving allocatedValue from deferred revenue to sales.
   revenueEntryId   String?             @unique
+  /// Where the cartridges of this visit were taken from (the technician's van, or a warehouse the office chose).
+  stockWarehouseId String?
+  /// The entry booking the cost of those cartridges (cost of sales against inventory or van stock).
+  costEntryId      String?             @unique
 
   contract       Contract        @relation(fields: [contractId], references: [id])
   customerFilter CustomerFilter? @relation(fields: [customerFilterId], references: [id])

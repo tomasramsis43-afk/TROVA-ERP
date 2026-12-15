@@ -14,6 +14,8 @@ export interface FieldVisitStage {
   stageNo: number;
   nameAr: string;
   nameEn: string | null;
+  /** The cartridge product taken from the van when this stage is changed (absent from older servers). */
+  productId?: string | null;
 }
 
 /** One maintenance visit still planned on the server at the last sync. */
@@ -145,4 +147,29 @@ export function dueWork(views: ContractView[], today: string, installmentDays = 
     .flatMap((view) => view.visits.filter((v) => v.plannedDate <= vLimit).map((visit) => ({ view, visit })))
     .sort((a, b) => a.visit.plannedDate.localeCompare(b.visit.plannedDate));
   return { installments, visits };
+}
+
+/** Cartridges a visit takes from the van: one per stage linked to a product. */
+export function visitCartridges(stages: FieldVisitStage[]): Map<string, number> {
+  const need = new Map<string, number>();
+  for (const s of stages) if (s.productId) need.set(s.productId, (need.get(s.productId) ?? 0) + 1);
+  return need;
+}
+
+/** Products the van lacks for a visit (the server refuses the visit until they are loaded). */
+export function missingCartridges(stages: FieldVisitStage[], vanStock: Map<string, string>): string[] {
+  const out: string[] = [];
+  for (const [productId, n] of visitCartridges(stages)) {
+    if (parseScaled(vanStock.get(productId) ?? '0', 4) < BigInt(n) * 10_000n) out.push(productId);
+  }
+  return out;
+}
+
+/** The van after the visit's cartridges leave it, so later sales on this phone see what is left. */
+export function takeCartridges(stages: FieldVisitStage[], vanStock: Map<string, string>): Map<string, string> {
+  const next = new Map(vanStock);
+  for (const [productId, n] of visitCartridges(stages)) {
+    next.set(productId, format(parseScaled(next.get(productId) ?? '0', 4) - BigInt(n) * 10_000n, 4));
+  }
+  return next;
 }

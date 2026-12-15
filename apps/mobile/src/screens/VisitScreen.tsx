@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { todayISO } from '../core/fieldDay';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -34,7 +35,7 @@ export function VisitScreen({ customerId, onSaved }: { customerId?: string | nul
   const [customer, setCustomer] = useState<string | null>(customerId ?? null);
   const [q, setQ] = useState('');
   const [outcome, setOutcome] = useState<VisitOutcome>('SALE');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);

@@ -3,12 +3,14 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { businessDayIso } from '../src/common/utils/business-day';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 
 const enabled = Boolean(process.env.DATABASE_URL && process.env.SEED_ADMIN_EMAIL);
 const d = enabled ? describe : describe.skip;
 const uid = () => Math.random().toString(36).slice(2, 10);
-const today = new Date().toISOString().slice(0, 10);
+// The server counts days on the business calendar (Egypt), so the tests do too.
+const today = businessDayIso();
 const n = (x: string | number) => Number(x);
 
 /** Contracts on the technician's phone: in the snapshot, collected and visited offline through /sync/push. */
@@ -152,6 +154,10 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     expect((await push(tech.token, 'CUSTOMER_LOCATION', { ...spot, longitude: -181 })).status).toBe('REJECTED');
     // The office can correct it, but only as a pair.
     await http.patch(`/customers/${customerId}`).set(bearer(admin)).send({ latitude: 31.2 }).expect(400);
+    // Clearing both removes the pin.
+    const cleared = (await http.patch(`/customers/${customerId}`).set(bearer(admin)).send({ latitude: null, longitude: null }).expect(200)).body;
+    expect(cleared).toMatchObject({ latitude: null, longitude: null, locationSetAt: null });
+    expect((await push(tech.token, 'CUSTOMER_LOCATION', spot)).status).toBe('APPLIED');
   });
   it('signs a device-sale contract on the phone: from the van, down payment into custody, as the technician', async () => {
     const s = uid();
@@ -225,10 +231,63 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     expect((await push(tech.token, 'FILTER_INSTALL', { ...payload, installedAt: '2099-01-01' })).status).toBe('REJECTED');
   });
 
+  it('removes a filter from a served customer on the phone, and drops it from the snapshot', async () => {
+    const snap = (await get('/sync/pull', tech.token).expect(200)).body;
+    const model = (snap.filterModels as { id: string; stages: unknown[] }[])[0];
+    const unitId = (await push(tech.token, 'FILTER_INSTALL', { customerId, filterModelId: model.id, installedAt: today })).resultId;
+    expect((await push(other.token, 'FILTER_REMOVE', { filterId: unitId })).status).toBe('REJECTED');
+    const opId = randomUUID();
+    expect((await push(tech.token, 'FILTER_REMOVE', { filterId: unitId }, opId)).status).toBe('APPLIED');
+    expect((await push(tech.token, 'FILTER_REMOVE', { filterId: unitId }, opId)).status).toBe('DUPLICATE');
+    expect((await push(tech.token, 'FILTER_REMOVE', { filterId: unitId })).status).toBe('APPLIED');
+    const after = (await get('/sync/pull', tech.token).expect(200)).body.filters as { id: string }[];
+    expect(after.some((f) => f.id === unitId)).toBe(false);
+    expect((await push(tech.token, 'FILTER_CHANGE', { filterId: unitId, changedAt: today, stageNos: [1] })).status).toBe('REJECTED');
+  });
+
   it('keeps the location of a customer added on the phone', async () => {
     const r = await push(tech.token, 'CUSTOMER', { nameAr: 'عميل بموقع', latitude: 30.05, longitude: 31.24 });
     expect(r.status).toBe('APPLIED');
     expect((await get(`/customers/${r.resultId}`).expect(200)).body).toMatchObject({ latitude: 30.05, longitude: 31.24 });
     expect((await push(tech.token, 'CUSTOMER', { nameAr: 'نصف موقع', latitude: 30.05 })).status).toBe('REJECTED');
+  });
+  it('takes the cartridges of a confirmed visit out of the technician van, at cost', async () => {
+    const s = uid();
+    const unitId = (await post('/units', { code: `UC-${s}`, nameAr: 'شمعة', nameEn: 'Cartridge' }).expect(201)).body.id;
+    const mainId = (await post('/warehouses', { code: `WC-${s}`, nameAr: 'رئيسي', nameEn: 'Main', type: 'MAIN' }).expect(201)).body.id;
+    const mk = async (code: string) => (await post('/products', { code: `${code}-${s}`, nameAr: code, nameEn: code, baseUnitId: unitId, retailPrice: '100', wholesalePrice: '80' }).expect(201)).body.id as string;
+    const [sediment, carbon] = [await mk('SED'), await mk('CRB')];
+    const supplierId = (await post('/suppliers', { code: `SC-${s}`, nameAr: 'مورد شمع' }).expect(201)).body.id;
+    await post('/purchases/invoices', { idempotencyKey: `purc-${s}`, invoiceDate: today, supplierId, warehouseId: mainId, paymentKind: 'CREDIT', lines: [{ productId: sediment, quantity: '10', unitPrice: '20' }, { productId: carbon, quantity: '10', unitPrice: '30' }] }).expect(201);
+    const model = (await post('/filters/models', { nameAr: `فلتر اختبار ${s}`, stages: [{ nameAr: 'رواسب', intervalMonths: 1, productId: sediment }, { nameAr: 'كربون', intervalMonths: 1, productId: carbon }] }).expect(201)).body;
+    const unit = (await post('/filters/units', { customerId, filterModelId: model.id, installedAt: today }).expect(201)).body;
+    const c = (await post('/contracts', { idempotencyKey: `cart-${s}`, kind: 'MAINTENANCE', customerId, origin: 'COMPANY', contractDate: today, months: 3, totalValue: '400', customerFilterId: unit.id }).expect(201)).body;
+    const [first, second] = c.visits as { id: string; stageNos: number[] }[];
+    expect(first.stageNos).toEqual([1, 2]);
+    const vanId = (await get('/sync/pull', tech.token).expect(200)).body.representative.vanWarehouseId as string;
+    const qty = async (wh: string, productId: string) => n((await get(`/inventory/balances?warehouseId=${wh}&productId=${productId}`).expect(200)).body.items[0]?.quantity ?? 0);
+
+    // Nothing on the van yet: the visit cannot be confirmed from the phone until the cartridges are loaded.
+    expect((await push(tech.token, 'CONTRACT_VISIT', { visitId: first.id, doneAt: today })).status).toBe('REJECTED');
+    await post('/inventory/transfers', { date: today, fromWarehouseId: mainId, toWarehouseId: vanId, lines: [{ productId: sediment, quantity: '2' }, { productId: carbon, quantity: '2' }] }).expect(201);
+    expect((await push(tech.token, 'CONTRACT_VISIT', { visitId: first.id, doneAt: today })).status).toBe('APPLIED');
+    expect(await qty(vanId, sediment)).toBe(1);
+    expect(await qty(vanId, carbon)).toBe(1);
+    const done = (await get(`/contracts/${c.id}`).expect(200)).body.visits.find((v: { id: string }) => v.id === first.id);
+    expect(done).toMatchObject({ status: 'DONE', stockWarehouseId: vanId });
+    expect(done.costEntryId).toBeTruthy();
+    const entry = (await get(`/accounting/journal-entries/${done.costEntryId}`).expect(200)).body;
+    const total = (entry.lines as { debit: string }[]).reduce((a, l) => a + n(l.debit), 0);
+    expect(total).toBeCloseTo(50, 2); // one sediment (20) and one carbon (30) at cost
+
+    // The office confirms from a warehouse it chooses; a technician cannot choose one.
+    expect((await post(`/contracts/visits/${second.id}/complete`, { doneAt: today, warehouseId: mainId }, tech.token)).status).toBe(403);
+    await post(`/contracts/visits/${second.id}/complete`, { doneAt: today, warehouseId: mainId }).expect(201);
+    expect(await qty(mainId, sediment)).toBe(7);
+    const third = (await get(`/contracts/${c.id}`).expect(200)).body.visits.find((v: { status: string }) => v.status === 'PLANNED');
+    if (third) {
+      await post(`/contracts/visits/${third.id}/complete`, { doneAt: today, representativeId: tech.id, skipStock: true }).expect(201);
+      expect(await qty(vanId, sediment)).toBe(1);
+    }
   });
 });

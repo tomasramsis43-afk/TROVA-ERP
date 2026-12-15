@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { todayISO } from '../core/fieldDay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Product } from '../core/cart';
@@ -61,7 +62,7 @@ export function StocktakeScreen({ version, onSaved }: { version: number; onSaved
       status: 'PENDING',
       error: null,
       attempts: 0,
-      payload: { date: now.toISOString().slice(0, 10), lines: built.lines },
+      payload: { date: todayISO(now), lines: built.lines },
     };
     savingRef.current = true;
     setSaving(true);

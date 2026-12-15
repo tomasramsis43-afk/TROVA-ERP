@@ -19,7 +19,7 @@ export function ContractDetailModal({ id, onClose, onChanged }: { id: string; on
   const me = useMe();
   const { data: c, error, loading, setData } = useApi<ContractDetail>(`contracts/${id}`);
   const [tab, setTab] = useState<'installments' | 'visits'>('installments');
-  const [action, setAction] = useState<null | 'collect' | 'respread' | 'terminate' | { adjust: Installment } | { visit: Visit }>(null);
+  const [action, setAction] = useState<null | 'collect' | 'respread' | 'terminate' | 'default' | { adjust: Installment } | { visit: Visit }>(null);
   const update = (next: ContractDetail) => { setData(next); setAction(null); onChanged(); };
   const open = c && (c.status === 'ACTIVE' || c.status === 'DEFAULTED');
 
@@ -34,6 +34,7 @@ export function ContractDetailModal({ id, onClose, onChanged }: { id: string; on
         c ? (
           <>
             {open && can(me, 'contracts:terminate') ? <Button variant="danger-ghost" onClick={() => setAction('terminate')}>{tr('إنهاء العقد مبكرًا', 'End the contract early')}</Button> : null}
+            {open && !c.termination && can(me, 'contracts:terminate') ? <Button variant="ghost" onClick={() => setAction('default')}>{c.status === 'DEFAULTED' ? tr('رجوع العقد لنشط', 'Mark as active again') : tr('تسجيل كمتعثر', 'Mark as defaulted')}</Button> : null}
             {open && can(me, 'contracts:adjust') ? <Button variant="soft" icon="calendar" onClick={() => setAction('respread')}>{tr('إعادة جدولة', 'Reschedule')}</Button> : null}
             {open && Number(c.unpaid) > 0 && can(me, 'contracts:collect') ? <Button icon="wallet" onClick={() => setAction('collect')}>{tr('تحصيل قسط', 'Collect a payment')}</Button> : null}
           </>
@@ -118,6 +119,7 @@ export function ContractDetailModal({ id, onClose, onChanged }: { id: string; on
           )}
           {action === 'collect' ? <CollectModal c={c} onClose={() => setAction(null)} onDone={update} /> : null}
           {action === 'respread' ? <RespreadModal c={c} onClose={() => setAction(null)} onDone={update} /> : null}
+          {action === 'default' ? <DefaultModal c={c} onClose={() => setAction(null)} onDone={update} /> : null}
           {action === 'terminate' ? <TerminateModal c={c} onClose={() => setAction(null)} onDone={update} /> : null}
           {action && typeof action === 'object' && 'adjust' in action ? <AdjustModal inst={action.adjust} onClose={() => setAction(null)} onDone={update} /> : null}
           {action && typeof action === 'object' && 'visit' in action ? <VisitModal visit={action.visit} onClose={() => setAction(null)} onDone={update} /> : null}
@@ -253,6 +255,30 @@ function AdjustModal({ inst, onClose, onDone }: { inst: Installment; onClose: ()
   );
 }
 
+function DefaultModal({ c, onClose, onDone }: { c: ContractDetail; onClose: () => void; onDone: (c: ContractDetail) => void }) {
+  const { tr } = useApp();
+  const defaulted = c.status !== 'DEFAULTED';
+  const [reason, setReason] = useState('');
+  const s = useSave(onDone);
+  const save = () => {
+    if (reason.trim().length < 3) {
+      s.setError(tr('اكتب السبب', 'Write the reason'));
+      return;
+    }
+    void s.run(() => post<ContractDetail>(`contracts/${c.id}/default`, { defaulted, reason }), defaulted ? tr('تم تسجيل العقد كمتعثر', 'Marked as defaulted') : tr('رجع العقد نشط', 'Marked as active'));
+  };
+  return (
+    <Modal open onClose={onClose} title={defaulted ? tr('تسجيل العقد كمتعثر', 'Mark the contract as defaulted') : tr('رجوع العقد لنشط', 'Mark the contract as active again')}
+      footer={<><Button variant="ghost" onClick={onClose} disabled={s.busy}>{tr('إلغاء', 'Cancel')}</Button><Button icon="check" variant={defaulted ? 'danger' : 'primary'} onClick={save} loading={s.busy}>{defaulted ? tr('تسجيل كمتعثر', 'Mark as defaulted') : tr('رجوع لنشط', 'Mark as active')}</Button></>}>
+      <ErrorNote error={s.error} />
+      <div className="form-grid">
+        <Field className="col-12" label={tr('السبب', 'Reason')}><Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></Field>
+      </div>
+      <p className="muted">{tr('الحالة بس هي اللي بتتغير: الأقساط والقيود زي ما هي، والتحصيل مستمر عادي.', 'Only the status changes: installments and entries stay as they are, and collection continues.')}</p>
+    </Modal>
+  );
+}
+
 function RespreadModal({ c, onClose, onDone }: { c: ContractDetail; onClose: () => void; onDone: (c: ContractDetail) => void }) {
   const { tr } = useApp();
   const left = c.installments.filter((i) => i.status === 'PENDING' || i.status === 'PARTIAL').length;
@@ -287,8 +313,20 @@ function VisitModal({ visit, onClose, onDone }: { visit: Visit; onClose: () => v
   const { reps } = useMoneyAccounts();
   const [doneAt, setDoneAt] = useState(localDay());
   const [repId, setRepId] = useState('');
+  // '' = the technician's van (when one is chosen), 'none' = no stock moves, else a warehouse the office picks.
+  const [source, setSource] = useState('');
+  const wh = useApi<{ items?: { id: string; nameAr: string; nameEn: string | null }[] } | { id: string; nameAr: string; nameEn: string | null }[]>('warehouses').data;
+  const warehouses = Array.isArray(wh) ? wh : wh?.items ?? [];
   const s = useSave(onDone);
-  const save = () => void s.run(() => post<ContractDetail>(`contracts/visits/${visit.id}/complete`, { doneAt, representativeId: repId || undefined }), tr('تم تأكيد الزيارة', 'Visit confirmed'));
+  const save = () => void s.run(
+    () => post<ContractDetail>(`contracts/visits/${visit.id}/complete`, {
+      doneAt,
+      representativeId: repId || undefined,
+      ...(source && source !== 'none' ? { warehouseId: source } : {}),
+      ...(source === 'none' ? { skipStock: true } : {}),
+    }),
+    tr('تم تأكيد الزيارة', 'Visit confirmed'),
+  );
   return (
     <Modal open onClose={onClose} title={tr(`تأكيد زيارة الصيانة ${visit.sequence}`, `Confirm maintenance visit ${visit.sequence}`)}
       footer={<><Button variant="ghost" onClick={onClose} disabled={s.busy}>{tr('إلغاء', 'Cancel')}</Button><Button icon="check" onClick={save} loading={s.busy}>{tr('تأكيد', 'Confirm')}</Button></>}>
@@ -301,8 +339,16 @@ function VisitModal({ visit, onClose, onDone }: { visit: Visit; onClose: () => v
             {reps.map((r) => <option key={r.id} value={r.id}>{r.code} · {name(r, lang)}</option>)}
           </Select>
         </Field>
+        <Field className="col-12" label={tr('صرف الشمع من', 'Take the cartridges from')}>
+          <Select value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">{repId ? tr('عربية الفني', "The technician's van") : tr('لا يُصرف شيء', 'Nothing is issued')}</option>
+            {warehouses.map((w) => <option key={w.id} value={w.id}>{name(w, lang)}</option>)}
+            {repId ? <option value="none">{tr('لا يُصرف شيء (صُرف من قبل)', 'Nothing (already issued)')}</option> : null}
+          </Select>
+        </Field>
       </div>
       <p className="muted">{tr(`سيتم تسجيل تغيير المراحل ${visit.stageNos.join('، ')} في ملف الفلتر، وتتحول قيمة الزيارة (${visit.allocatedValue}) من إيراد مؤجل إلى مبيعات.`, `Stages ${visit.stageNos.join(', ')} are recorded as changed on the filter, and the visit's value (${visit.allocatedValue}) moves from deferred revenue to sales.`)}</p>
+      <p className="muted">{tr('الشمع المربوط بأصناف في موديل الفلتر يُصرف بالتكلفة: شمعة لكل مرحلة.', 'Stages linked to catalogue products issue one cartridge each, at cost.')}</p>
     </Modal>
   );
 }

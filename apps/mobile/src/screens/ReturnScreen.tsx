@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { todayISO } from '../core/fieldDay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { CartLine, Product, applySale, estimateCartTotal, isPositiveQuantity } from '../core/cart';
@@ -42,7 +43,7 @@ export function ReturnScreen({ onSaved }: { onSaved: () => void }) {
 
     const now = new Date();
     const opId = Crypto.randomUUID();
-    const date = now.toISOString().slice(0, 10);
+    const date = todayISO(now);
     const item: OutboxItem = {
       opId,
       type: 'RETURN',

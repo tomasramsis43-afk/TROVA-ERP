@@ -1,3 +1,4 @@
+import { businessToday } from '../../common/utils/business-day';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CACHE_NAMESPACES } from '../../common/cache/cache.constants';
@@ -163,7 +164,7 @@ export class RoutesService {
 
   /** Logs (or corrects) the visit of a representative to a customer for a day: one record per representative, customer and day. */
   async logVisit(dto: LogVisitDto, actorId: string) {
-    const today = toDate(new Date().toISOString());
+    const today = businessToday();
     const visitDate = dto.visitDate ? toDate(dto.visitDate) : today;
     if (visitDate > today) throw new BadRequestException('Cannot log a visit in the future');
 
@@ -211,7 +212,7 @@ export class RoutesService {
   async coverage(routeId: string, date?: string) {
     const route = await this.prisma.route.findUnique({ where: { id: routeId }, select: { id: true, code: true, nameAr: true, nameEn: true } });
     if (!route) throw new NotFoundException('Route not found');
-    const day = date ? toDate(date) : toDate(new Date().toISOString());
+    const day = date ? toDate(date) : businessToday();
     const [customers, visits] = await Promise.all([
       this.prisma.customer.findMany({
         where: { routeId, isActive: true },

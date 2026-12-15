@@ -7,6 +7,7 @@ import { PageParams } from '../../common/utils/pagination';
 import { assertOwnRep, repScope } from '../../common/rep-scope';
 import { PrismaService } from '../../database/prisma.service';
 import { SystemAccountsService } from '../accounting/accounts/system-accounts.service';
+import { businessToday } from '../../common/utils/business-day';
 import { toDate } from '../accounting/dto/journal.dto';
 import { JournalPostingService, Tx } from '../accounting/journal/journal-posting.service';
 import { AuditService } from '../audit/audit.service';
@@ -74,7 +75,7 @@ export class ClosingService {
 
   async close(repId: string, dto: CloseDayDto, user: AuthUser) {
     const date = toDate(dto.date);
-    if (date > toDate(new Date().toISOString())) throw new BadRequestException('Cannot close a future day');
+    if (date > businessToday()) throw new BadRequestException('Cannot close a future day');
     const declared = roundMoney(dto.declaredCash);
 
     const closing = await this.prisma.$transaction(async (tx) => {

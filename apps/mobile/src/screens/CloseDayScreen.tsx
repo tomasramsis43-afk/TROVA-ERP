@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { todayISO } from '../core/fieldDay';
 import { Alert, ScrollView, Text, TextInput, Pressable, View } from 'react-native';
 import { get, post } from '../api/client';
 import { Product } from '../core/cart';
@@ -20,7 +21,7 @@ interface Preview {
 /** Matches the server DTO exactly: money has 2 decimals, counted quantities up to 4. */
 const CASH = /^\d{1,16}(\.\d{1,2})?$/;
 const QTY = /^\d{1,14}(\.\d{1,4})?$/;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /**
  * End-of-day closing. It is deliberately online-only and blocked while anything is still in the outbox:

@@ -24,6 +24,8 @@ export interface FieldDef {
   hideInEdit?: boolean;
   /** Optional value normaliser before the payload is sent. */
   transform?: (v: unknown) => unknown;
+  /** When editing, an emptied field is sent as null so the saved value is cleared. */
+  clearable?: boolean;
 }
 
 export interface ResourcePageProps<T> {
@@ -374,7 +376,10 @@ export function ResourceForm({
       for (const f of visible) {
         let v = values[f.name];
         if (f.transform) v = f.transform(v);
-        if (v === '' || v === undefined || v === null) continue;
+        if (v === '' || v === undefined || v === null) {
+          if (f.clearable && mode === 'edit') payload[f.name] = null;
+          continue;
+        }
         payload[f.name] = v;
       }
       if (mode === 'create') await post(endpoint, payload);

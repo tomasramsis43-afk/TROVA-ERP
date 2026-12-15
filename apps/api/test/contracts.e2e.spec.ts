@@ -2,13 +2,15 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { businessDayIso } from '../src/common/utils/business-day';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { addMonths, isoDay } from '../src/modules/filters/filter-schedule';
 
 const enabled = Boolean(process.env.DATABASE_URL && process.env.SEED_ADMIN_EMAIL);
 const d = enabled ? describe : describe.skip;
 const uid = () => Math.random().toString(36).slice(2, 10);
-const today = new Date().toISOString().slice(0, 10);
+// The server counts days on the business calendar (Egypt), so the tests do too.
+const today = businessDayIso();
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const monthsFrom = (s: string, n: number) => isoDay(addMonths(day(s), n));
 const n = (x: string | number) => Number(x);
@@ -136,6 +138,20 @@ d('installment contracts (requires seeded PostgreSQL)', () => {
     expect(live.filter((i: { status: string }) => i.status === 'PENDING').map((i: { amount: string }) => i.amount)).toEqual(['750.00', '750.00', '750.00', '750.00']);
     expect(c.unpaid).toBe('3000.00');
     expect(await balance()).toBeCloseTo(3000, 2);
+  });
+
+  it('marks a contract as defaulted and back, and keeps it on the due list', async () => {
+    await post(`/contracts/${deviceId}/default`, { defaulted: true, reason: 'متوقف عن الدفع' }, repToken).expect(403);
+    await post(`/contracts/${deviceId}/default`, { defaulted: true }).expect(400);
+    let c = (await post(`/contracts/${deviceId}/default`, { defaulted: true, reason: 'متوقف عن الدفع' }).expect(201)).body;
+    expect(c.status).toBe('DEFAULTED');
+    // Marking it again changes nothing.
+    expect((await post(`/contracts/${deviceId}/default`, { defaulted: true, reason: 'متوقف عن الدفع' }).expect(201)).body.status).toBe('DEFAULTED');
+    // It stays on the due list, so it can still be collected.
+    const due = (await get(`/contracts/installments/due?until=${monthsFrom(today, 12)}`).expect(200)).body.rows;
+    expect(due.some((r: { contract: { id: string } }) => r.contract.id === deviceId)).toBe(true);
+    c = (await post(`/contracts/${deviceId}/default`, { defaulted: false, reason: 'رجع يدفع' }).expect(201)).body;
+    expect(c.status).toBe('ACTIVE');
   });
 
   it('signs a maintenance contract: receivable against deferred revenue, visits from the cartridge schedule', async () => {

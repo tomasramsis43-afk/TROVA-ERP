@@ -1,20 +1,22 @@
 import * as Crypto from 'expo-crypto';
+import { todayISO } from '../core/fieldDay';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { FilterView, checkChange, pendingFilterChanges, viewFilter } from '../core/filters';
+import { FilterView, checkChange, pendingFilterChanges, pendingFilterRemovals, viewFilter } from '../core/filters';
 import { FilterModelOption, pendingInstalls } from '../core/contractSign';
 import { enqueue, local, store } from '../db/database';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /** Loads the filters as they stand now: the last sync plus the cartridge changes this phone recorded since. */
 export async function loadFilterViews(): Promise<FilterView[]> {
   const [filters, outbox] = await Promise.all([local.filters(), store.loadOutbox()]);
   const pending = pendingFilterChanges(outbox);
-  return filters.map((f) => viewFilter(f, pending, today()));
+  const removed = pendingFilterRemovals(outbox);
+  return filters.filter((f) => !removed.has(f.id)).map((f) => viewFilter(f, pending, today()));
 }
 
 /** A customer's installed filters, every cartridge's next change, and recording a change (saved offline, sent on sync). */
@@ -68,6 +70,28 @@ export function CustomerFilters({ customerId, onSaved }: { customerId: string; o
     Alert.alert(t('installSaved'));
     onSaved?.();
     await load();
+  }
+
+  /** The filter was taken away from the customer: its cartridges stop falling due once the office receives it. */
+  function remove(v: FilterView) {
+    Alert.alert(t('filterRemoveTitle'), t('filterRemoveConfirm'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('filterRemove'), style: 'destructive', onPress: () => void (async () => {
+          try {
+            await enqueue({
+              opId: Crypto.randomUUID(), type: 'FILTER_REMOVE', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0,
+              payload: { filterId: v.filter.id },
+            });
+          } catch {
+            return Alert.alert(t('saveFailed'));
+          }
+          Alert.alert(t('filterRemoved'));
+          onSaved?.();
+          await load();
+        })(),
+      },
+    ]);
   }
 
   async function save(v: FilterView) {
@@ -142,9 +166,14 @@ export function CustomerFilters({ customerId, onSaved }: { customerId: string; o
               </View>
             </View>
           ) : (
-            <Pressable style={[st.button, { marginTop: 10 }]} onPress={() => start(v)} accessibilityRole="button">
-              <Text style={st.buttonText}>{t('filterRecordChange')}</Text>
-            </Pressable>
+            <View style={st.buttons}>
+              <Pressable style={[st.button, { flex: 1 }]} onPress={() => start(v)} accessibilityRole="button">
+                <Text style={st.buttonText}>{t('filterRecordChange')}</Text>
+              </Pressable>
+              <Pressable style={[st.button, st.ghost]} onPress={() => remove(v)} accessibilityRole="button">
+                <Text style={[st.buttonText, { color: c.danger }]}>{t('filterRemove')}</Text>
+              </Pressable>
+            </View>
           )}
         </View>
       ))}

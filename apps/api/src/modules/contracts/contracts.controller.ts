@@ -4,7 +4,7 @@ import { AuthUser, CurrentUser, RequirePermissions } from '../../common/decorato
 import { parsePage } from '../../common/utils/pagination';
 import { ContractsService } from './contracts.service';
 import {
-  AdjustInstallmentDto, CollectInstallmentDto, CompleteVisitDto, ContractListQueryDto, CreateContractDto, DueQueryDto, RespreadDto,
+  AdjustInstallmentDto, CollectInstallmentDto, ContractDefaultDto, CompleteVisitDto, ContractListQueryDto, CreateContractDto, DueQueryDto, RespreadDto,
   TerminateContractDto, TerminationOptionsDto,
 } from './dto/contracts.dto';
 
@@ -61,6 +61,13 @@ export class ContractsController {
   @RequirePermissions('contracts:adjust')
   respread(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RespreadDto, @CurrentUser() u: AuthUser) {
     return this.contracts.respread(id, dto, u);
+  }
+
+  /** Marks a contract as defaulted, or back to active; collections continue either way. */
+  @Post(':id/default')
+  @RequirePermissions('contracts:terminate')
+  setDefaulted(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ContractDefaultDto, @CurrentUser() u: AuthUser) {
+    return this.contracts.setDefaulted(id, dto, u);
   }
 
   @Post('visits/:id/complete')

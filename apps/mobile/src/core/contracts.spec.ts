@@ -1,5 +1,6 @@
 import { OutboxItem } from './outbox';
 import { FieldContract, addDays, checkCollection, dueWork, pendingContractOps, viewContract } from './contracts';
+import { missingCartridges, takeCartridges } from './contracts';
 
 const contract = (over: Partial<FieldContract> = {}): FieldContract => ({
   id: 'c1', number: 7, kind: 'MAINTENANCE', status: 'ACTIVE', customerId: 'cu1', contractDate: '2026-12-01', months: 3, totalValue: '300.00', filterName: null,
@@ -58,5 +59,20 @@ describe('field contracts', () => {
     expect(due.installments.map((r) => r.installment.id)).toEqual(['i1']);
     expect(due.visits.map((r) => r.visit.id)).toEqual(['v1']);
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('cartridges of a maintenance visit', () => {
+  const stages = [
+    { stageNo: 1, nameAr: 'رواسب', nameEn: null, productId: 'sed' },
+    { stageNo: 2, nameAr: 'كربون', nameEn: null, productId: 'crb' },
+    { stageNo: 3, nameAr: 'ممبرين', nameEn: null, productId: null },
+  ];
+  it('lists what the van lacks and takes one cartridge per linked stage', () => {
+    const van = new Map([['sed', '1.0000'], ['crb', '0']]);
+    expect(missingCartridges(stages, van)).toEqual(['crb']);
+    van.set('crb', '2');
+    expect(missingCartridges(stages, van)).toEqual([]);
+    expect(takeCartridges(stages, van)).toEqual(new Map([['sed', '0.0000'], ['crb', '1.0000']]));
   });
 });

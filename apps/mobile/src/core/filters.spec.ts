@@ -1,5 +1,5 @@
 import { OutboxItem } from './outbox';
-import { FieldFilter, addMonths, checkChange, dueCartridges, pendingFilterChanges, viewFilter } from './filters';
+import { FieldFilter, addMonths, checkChange, dueCartridges, pendingFilterChanges, pendingFilterRemovals, viewFilter } from './filters';
 
 const stage = (stageNo: number, intervalMonths: number, over: object = {}) => ({
   stageNo, nameAr: `مرحلة ${stageNo}`, nameEn: null, intervalMonths, lastChangedAt: null, dueDate: '2000-01-01', state: 'OK' as const, ...over,
@@ -52,5 +52,12 @@ describe('cartridge schedule on the phone', () => {
     const b = viewFilter(filter({ id: 'b', installedAt: '2026-09-20' }), new Map(), today); // stage 1 due 20 Dec
     const c = viewFilter(filter({ id: 'c', installedAt: '2026-12-01' }), new Map(), today); // nothing soon
     expect(dueCartridges([c, b, a], today).map((v) => [v.filter.id, v.dueStages.length])).toEqual([['a', 2], ['b', 1]]);
+  });
+});
+
+describe('pendingFilterRemovals', () => {
+  it('lists only removals still waiting to be sent', () => {
+    const item = (filterId: string, status: OutboxItem['status']): OutboxItem => ({ ...change({ filterId }, status), type: 'FILTER_REMOVE' });
+    expect([...pendingFilterRemovals([item('a', 'PENDING'), item('b', 'REJECTED'), change({ filterId: 'c', stageNos: [1], changedAt: '2026-12-01' })])]).toEqual(['a']);
   });
 });

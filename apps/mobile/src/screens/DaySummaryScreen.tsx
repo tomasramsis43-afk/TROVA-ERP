@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { todayISO } from '../core/fieldDay';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Alert, FlatList, Pressable, Share, Text, View } from 'react-native';
@@ -47,7 +48,7 @@ async function sharePdf(html: string): Promise<void> {
 
 export function DaySummaryScreen({ version, onPreview }: { version: number; onPreview?: (r: Receipt) => void }) {
   const { s, c } = useTheme();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [unsent, setUnsent] = useState(0);
 

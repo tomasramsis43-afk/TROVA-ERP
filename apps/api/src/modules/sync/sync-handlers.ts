@@ -11,7 +11,7 @@ import { ContractsService } from '../contracts/contracts.service';
 import { ContractKindDto, ContractOriginDto, CreateContractDto } from '../contracts/dto/contracts.dto';
 import { FiltersService } from '../filters/filters.service';
 import { servedCustomerWhere } from '../../common/rep-scope';
-import { todayUtc } from '../visit-plans/visit-plans.service';
+import { businessToday } from '../visit-plans/visit-plans.service';
 import { PartiesService } from '../parties/parties.service';
 import { LogVisitDto, VisitOutcomeDto } from '../routes/dto/routes.dto';
 import { RoutesService } from '../routes/routes.service';
@@ -135,6 +135,11 @@ class ContractSignPayload {
   customerFilterId?: string;
 }
 
+class FilterRemovePayload {
+  @IsUUID()
+  filterId!: string;
+}
+
 class FilterInstallPayload {
   @IsUUID()
   customerId!: string;
@@ -255,7 +260,7 @@ export class SyncHandlers {
 
   /** Field operations on a customer are allowed only for customers the technician serves (assigned, on route, or on today's plan). */
   private async assertServes(rep: RepContext, customerId: string): Promise<void> {
-    const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
+    const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, businessToday());
     if (!(await this.prisma.customer.count({ where: { AND: [{ id: customerId }, served] } }))) {
       throw new BadRequestException('You do not serve this customer');
     }
@@ -345,7 +350,7 @@ export class SyncHandlers {
         const p = await parse(FilterChangePayload, payload);
         const unit = await this.prisma.customerFilter.findUnique({ where: { id: p.filterId }, select: { customerId: true } });
         if (!unit) throw new BadRequestException('Filter not found');
-        const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
+        const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, businessToday());
         if (!(await this.prisma.customer.count({ where: { AND: [{ id: unit.customerId }, served] } }))) {
           throw new BadRequestException("This filter belongs to a customer you do not serve");
         }
@@ -361,7 +366,7 @@ export class SyncHandlers {
         // and the commission rate is the company default. The operation id is the contract's idempotency key.
         const p = await parse(ContractSignPayload, payload);
         await this.assertServes(rep, p.customerId);
-        if (p.contractDate > todayUtc().toISOString().slice(0, 10)) throw new BadRequestException('A contract cannot be dated in the future');
+        if (p.contractDate > businessToday().toISOString().slice(0, 10)) throw new BadRequestException('A contract cannot be dated in the future');
         const down = Number(p.downPayment ?? '0') > 0 ? p.downPayment : undefined;
         const dto = await parse(CreateContractDto, {
           idempotencyKey: key,
@@ -392,6 +397,15 @@ export class SyncHandlers {
           user.id,
         );
         return unit.id;
+      }
+      case SyncOpType.FILTER_REMOVE: {
+        // Only on a customer the technician serves; removing an already removed filter changes nothing.
+        const p = await parse(FilterRemovePayload, payload);
+        const unit = await this.prisma.customerFilter.findUnique({ where: { id: p.filterId }, select: { customerId: true } });
+        if (!unit) throw new BadRequestException('Filter not found');
+        await this.assertServes(rep, unit.customerId);
+        await this.filters.updateUnit(p.filterId, { removed: true }, user.id);
+        return p.filterId;
       }
       case SyncOpType.CUSTOMER_LOCATION: {
         // Any technician who serves the customer may (re)record where it is: a new representative taking over fixes a stale pin.

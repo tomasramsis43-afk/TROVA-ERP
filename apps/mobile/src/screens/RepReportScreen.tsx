@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { get } from '../api/client';
-import { displayMoney } from '../core/fieldDay';
+import { displayMoney, todayISO } from '../core/fieldDay';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
 
@@ -19,7 +19,7 @@ interface ReportResp {
 export function RepReportScreen() {
   const { c, font } = useTheme();
   const st = React.useMemo(() => makeStyles(c, font), [c, font]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [report, setReport] = useState<ReportResp | null>(null);

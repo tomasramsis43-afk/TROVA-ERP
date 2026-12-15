@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ContractView, dueWork, pendingContractOps, viewContract } from '../core/contracts';
-import { displayMoney } from '../core/fieldDay';
+import { displayMoney, todayISO } from '../core/fieldDay';
 import { Customer, local, store } from '../db/database';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /** Loads the technician's contracts as they stand now: the last sync minus what this phone did since. */
 export async function loadContractViews(): Promise<ContractView[]> {

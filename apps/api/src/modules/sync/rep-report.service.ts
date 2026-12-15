@@ -1,3 +1,4 @@
+import { businessDayIso } from '../../common/utils/business-day';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -73,7 +74,7 @@ export class RepReportService {
 
   async myReport(userId: string, fromIn?: string, toIn?: string) {
     const rep = await this.profile(userId);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessDayIso();
     const from = day(fromIn ?? today);
     const to = day(toIn ?? today);
     if (to < from) throw new ForbiddenException('The end date is before the start date');

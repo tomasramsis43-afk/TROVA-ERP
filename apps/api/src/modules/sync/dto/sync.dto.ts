@@ -33,6 +33,8 @@ export enum SyncOpType {
   CONTRACT_SIGN = 'CONTRACT_SIGN',
   /** A filter installed at a customer, so its cartridge schedule starts. */
   FILTER_INSTALL = 'FILTER_INSTALL',
+  /** A filter taken away from a customer, so its cartridges stop falling due. */
+  FILTER_REMOVE = 'FILTER_REMOVE',
 }
 
 export class SyncOperationDto {

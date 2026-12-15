@@ -102,11 +102,12 @@ export function PartyPage({ kind }: { kind: Kind }) {
         { name: 'representativeId', label: tr('المندوب', 'Representative'), type: 'select', options: reps.options, col: 'col-4' },
         {
           name: 'latitude', label: tr('خط العرض (الموقع)', 'Latitude (location)'), type: 'number', col: 'col-4', step: 'any', min: '-90',
-          hint: tr('يسجله المندوب من الموبايل عادةً. أدخل خط العرض وخط الطول معاً.', 'Usually recorded by the representative on the phone. Enter latitude and longitude together.'),
+          hint: tr('يسجله المندوب من الموبايل عادةً. أدخل خط العرض وخط الطول معاً، أو امسحهم الاتنين لإلغاء الموقع.', 'Usually recorded by the representative on the phone. Enter latitude and longitude together, or clear both to remove the location.'),
+          clearable: true,
           transform: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
         },
         {
-          name: 'longitude', label: tr('خط الطول (الموقع)', 'Longitude (location)'), type: 'number', col: 'col-4', step: 'any', min: '-180',
+          name: 'longitude', label: tr('خط الطول (الموقع)', 'Longitude (location)'), type: 'number', col: 'col-4', step: 'any', min: '-180', clearable: true,
           transform: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
         },
       );

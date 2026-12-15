@@ -131,7 +131,9 @@ export function monthSalesTotal(receipts: { kind: string; total: string; date: s
 
 /** Local calendar day as yyyy-mm-dd, matching the date the receipts and the close-day preview use. */
 export function todayISO(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  // The phone's own calendar (Egypt), not UTC: between midnight and 02:00/03:00 UTC is still yesterday.
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
 /** Long, human date for the dashboard header; falls back to the ISO date when Intl is unavailable. */

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CartLine, CustomerPrice, Product, applySale } from '../core/cart';
 import { ContractKind, FilterModelOption, MONTH_CHOICES, SignForm, checkSign, preview, signPayload } from '../core/contractSign';
-import { displayMoney } from '../core/fieldDay';
+import { displayMoney, todayISO } from '../core/fieldDay';
 import { FilterView } from '../core/filters';
 import { Customer, enqueue, local } from '../db/database';
 import { pick, t } from '../i18n';
@@ -12,7 +12,7 @@ import { loadFilterViews } from './CustomerFilters';
 import { ProductPicker } from './ProductPicker';
 import { useTheme } from './theme';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayISO();
 
 /**
  * Signing an installment contract at the customer's door, offline. The technician chooses what is sold (from their

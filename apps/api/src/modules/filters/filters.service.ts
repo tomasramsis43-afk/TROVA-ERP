@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { todayUtc } from '../visit-plans/visit-plans.service';
+import { businessToday } from '../visit-plans/visit-plans.service';
 import {
   CreateCustomerFilterDto, RecordStageChangeDto, SaveFilterModelDto, UpdateCustomerFilterDto,
 } from './dto/filters.dto';
@@ -91,7 +91,7 @@ export class FiltersService {
       },
       orderBy: [{ isActive: 'desc' }, { installedAt: 'desc' }],
     });
-    const today = todayUtc();
+    const today = businessToday();
     return units.map(({ changes, ...unit }) => ({
       ...this.unitView(unit, this.latestChanges(changes), today),
       history: changes.map((c) => ({
@@ -129,7 +129,7 @@ export class FiltersService {
       m.set(row.stageNo, row._max.changedAt);
       byUnit.set(row.customerFilterId, m);
     }
-    const today = todayUtc();
+    const today = businessToday();
     return units.map((u) => {
       const v = this.unitView(u, byUnit.get(u.id) ?? new Map(), today);
       return { id: v.id, customerId: v.customerId, installedAt: v.installedAt, serialNo: v.serialNo, model: v.model, stages: v.stages };
@@ -144,7 +144,7 @@ export class FiltersService {
     if (!customer) throw new NotFoundException('Customer not found');
     if (!model || !model.isActive) throw new BadRequestException('Filter model not found or inactive');
     const installedAt = day(dto.installedAt);
-    if (installedAt > addDays(todayUtc(), 1)) throw new BadRequestException('The installation date cannot be in the future');
+    if (installedAt > addDays(businessToday(), 1)) throw new BadRequestException('The installation date cannot be in the future');
     const unit = await this.prisma.customerFilter.create({
       data: {
         customerId: dto.customerId,
@@ -164,7 +164,7 @@ export class FiltersService {
     if (!unit) throw new NotFoundException('Filter not found');
     const removal =
       dto.removed === true && unit.isActive
-        ? { isActive: false, removedAt: todayUtc() }
+        ? { isActive: false, removedAt: businessToday() }
         : dto.removed === false && !unit.isActive
           ? { isActive: true, removedAt: null }
           : {};
@@ -190,7 +190,7 @@ export class FiltersService {
     if (unknown.length) throw new BadRequestException(`Unknown stage numbers: ${unknown.join(', ')}`);
     const changedAt = day(dto.changedAt);
     if (changedAt < unit.installedAt) throw new BadRequestException('The change date is before the installation date');
-    if (changedAt > addDays(todayUtc(), 1)) throw new BadRequestException('The change date cannot be in the future');
+    if (changedAt > addDays(businessToday(), 1)) throw new BadRequestException('The change date cannot be in the future');
     if (dto.representativeId && !(await this.prisma.representative.findUnique({ where: { id: dto.representativeId }, select: { id: true } }))) {
       throw new BadRequestException('Representative not found');
     }
@@ -211,7 +211,7 @@ export class FiltersService {
 
   /** Active filters with at least one stage due on or before `until` (overdue first), for customer service to plan visits. */
   async due(until?: string) {
-    const today = todayUtc();
+    const today = businessToday();
     const limit = until ? day(until) : addDays(today, DUE_SOON_DAYS);
     const units = await this.prisma.customerFilter.findMany({
       where: { isActive: true, customer: { isActive: true } },
