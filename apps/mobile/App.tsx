@@ -13,7 +13,7 @@ import { Alert, BackHandler, Platform, SafeAreaView, StatusBar as NativeStatusBa
 import { hasSession, logout, onSessionExpired } from './src/api/client';
 import { BottomNav, NavKey } from './src/components/BottomNav';
 import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
-import { applyPublishedUpdate } from './src/core/appUpdates';
+import { applyPublishedUpdate, takeJustUpdated } from './src/core/appUpdates';
 import { onPushTapped, registerForPush, unregisterPush } from './src/core/push';
 import { pushTarget } from './src/core/pushTarget';
 import { backTarget } from './src/core/backNav';
@@ -115,7 +115,16 @@ export default function App() {
   }, []);
 
   // Once per launch: pick up screens published since this APK was built.
-  useEffect(() => { void applyPublishedUpdate(); }, []);
+  // Shown at the top while an update downloads (the app then restarts) and once after it was applied.
+  const [updateNote, setUpdateNote] = useState<'downloading' | 'updated' | null>(null);
+  useEffect(() => {
+    void takeJustUpdated().then((yes) => {
+      if (!yes) return;
+      setUpdateNote('updated');
+      setTimeout(() => setUpdateNote((n) => (n === 'updated' ? null : n)), 6000);
+    });
+    void applyPublishedUpdate(() => setUpdateNote('downloading'));
+  }, []);
 
   useEffect(() => (signedIn ? startAutoSync(bump) : undefined), [signedIn, bump]);
 
@@ -159,8 +168,18 @@ export default function App() {
   // by the bar's own height: the same result on every Android version and phone.
   const statusBar = <StatusBar style="auto" translucent backgroundColor="transparent" />;
   const topInset = Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 24 : 0;
+  const updateBanner = updateNote && (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ backgroundColor: updateNote === 'updated' ? '#1b6b34' : c.primaryFill, paddingVertical: 8, paddingHorizontal: 12 }}
+    >
+      <Text style={{ color: '#fff', textAlign: 'center', fontSize: 13, fontFamily: 'Cairo_600SemiBold' }}>
+        {t(updateNote === 'updated' ? 'updateApplied' : 'updateDownloading')}
+      </Text>
+    </View>
+  );
   const below = (child: React.ReactNode) => (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: topInset }}>{statusBar}{child}</View>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: topInset }}>{statusBar}{updateBanner}{child}</View>
   );
 
   if (!ready || (!fontsLoaded && !fontError)) return null;
@@ -176,6 +195,7 @@ export default function App() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, paddingTop: topInset }}>
       {statusBar}
+      {updateBanner}
       {net.isConnected === false && (
         <View style={{ backgroundColor: c.danger, paddingVertical: 6, paddingHorizontal: 8 }}>
           <Text style={{ color: '#fff', textAlign: 'center', fontSize: 12.5, fontFamily: 'Cairo_600SemiBold' }}>{t('offline')} — {t('offlineHint')}</Text>

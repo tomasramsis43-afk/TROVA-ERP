@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { applyPublishedUpdate, currentUpdateInfo } from '../core/appUpdates';
 import { displayMoney } from '../core/fieldDay';
 import { RepProfile, local } from '../db/database';
 import { pick, t } from '../i18n';
@@ -83,14 +84,30 @@ export function MoreScreen({
       {row('flag-outline', t('monthlyTarget'), onSetTarget)}
       {row('print-outline', t('printerSettings'), () => onOpen('printer'))}
       {row('language-outline', t('language'), onToggleLanguage)}
+      {row('cloud-download-outline', t('checkUpdates'), () => {
+        void applyPublishedUpdate(() => Alert.alert(t('checkUpdates'), t('updateDownloading'))).then((r) => {
+          if (r === 'none') Alert.alert(t('checkUpdates'), t('updateNone'));
+          else if (r === 'offline') Alert.alert(t('checkUpdates'), t('updateOffline'));
+          else if (r === 'disabled') Alert.alert(t('checkUpdates'), t('updateDisabled'));
+        });
+      })}
       {row('log-out-outline', t('logout'), onLogout, true)}
+      <Text style={st.versionLine}>{versionLine()}</Text>
     </ScrollView>
   );
+}
+
+/** e.g. "App version 0.3.0 · update 1a2b3c4d · 15/12/2026", or "· installed build" before any update. */
+function versionLine(): string {
+  const { version, update, date } = currentUpdateInfo();
+  const when = date ? ` · ${date.toLocaleDateString('en-GB')}` : '';
+  return `${t('appVersion')} ${version} · ${update ? `${t('updateLabel')} ${update}${when}` : t('builtIn')}`;
 }
 
 function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof useTheme>['font']) {
   return StyleSheet.create({
     content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28 },
+    versionLine: { color: c.sub, fontSize: 12, fontFamily: font.regular, textAlign: 'center', marginTop: 16 },
     header: { marginBottom: 14 },
     date: { color: c.sub, fontSize: 12, fontFamily: font.regular, marginBottom: 2 },
     title: { color: c.text, fontSize: 22, fontFamily: font.extra, letterSpacing: -0.4 },
