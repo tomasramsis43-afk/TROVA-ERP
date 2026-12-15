@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useApp, useConfirm, useToast } from '@/components/Providers';
-import { Badge, Button, Card, DataTable, DateText, EmptyState, ErrorNote, Field, IconButton, Input, Loading, Modal, Money, Select } from '@/components/ui';
+import { Badge, Button, Card, DataTable, StatCard, DateText, EmptyState, ErrorNote, Field, IconButton, Input, Loading, Modal, Money, Select } from '@/components/ui';
 import { useApi } from '@/lib/hooks';
 import { del, patch, post } from '@/lib/api';
 import { queryString } from '@/lib/format';
@@ -186,8 +186,18 @@ export function AccountsTab() {
     finally { setDeletingId(null); }
   }
 
+  const sumKind = (kind?: FinAcc['kind']) =>
+    ((data ?? []).filter((a) => !kind || a.kind === kind).reduce((t, a) => t + Math.round(Number(a.balance) * 100), 0) / 100).toFixed(2);
+
   return (
     <>
+      {data ? (
+        <div className="kpi-grid">
+          <StatCard label={tr('أرصدة الخزائن', 'Cashbox balances')} value={<Money value={sumKind('CASHBOX')} />} icon="coins" hint={tr('إجمالي رصيد الخزائن', 'Total cashboxes')} />
+          <StatCard label={tr('أرصدة البنوك', 'Bank balances')} value={<Money value={sumKind('BANK')} />} icon="bank" tone="info" hint={tr('إجمالي رصيد البنوك', 'Total bank accounts')} />
+          <StatCard label={tr('إجمالي الرصيد المتبقي', 'Total remaining balance')} value={<Money value={sumKind()} />} icon="coins" hint={tr('الخزائن + البنوك', 'Cashboxes + banks')} />
+        </div>
+      ) : null}
       <div className="page-actions" style={{ marginBottom: 12, justifyContent: 'flex-end' }}>
         <Button icon="plus" onClick={() => { setEditing(null); setCreating(true); }}>{tr('حساب جديد', 'New account')}</Button>
       </div>

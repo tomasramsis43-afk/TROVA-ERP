@@ -81,22 +81,41 @@ export interface CustomerRef {
 }
 
 /** Search-as-you-type customer selector; the list endpoint is paged, so a plain select cannot hold every customer. */
-export function CustomerPicker({ value, onChange }: { value: CustomerRef | null; onChange: (c: CustomerRef | null) => void }) {
+export function CustomerPicker({ value, onChange, representativeId }: { value: CustomerRef | null; onChange: (c: CustomerRef | null) => void; representativeId?: string }) {
   const { tr } = useApp();
   const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
   const debounced = useDebounced(q, 300).trim();
-  const { data } = useApi<{ items: CustomerRef[] }>(debounced ? `customers?q=${encodeURIComponent(debounced)}&pageSize=10` : null);
+  const scoped = Boolean(representativeId) && !all;
+  // With a representative chosen, their customers are listed straight away; typing narrows the list.
+  const path = scoped
+    ? `customers?representativeId=${encodeURIComponent(representativeId!)}&pageSize=100${debounced ? `&q=${encodeURIComponent(debounced)}` : ''}`
+    : debounced ? `customers?q=${encodeURIComponent(debounced)}&pageSize=10` : null;
+  const { data, loading } = useApi<{ items: CustomerRef[] }>(path);
   const found = data?.items ?? [];
   const list = value && !found.some((c) => c.id === value.id) ? [value, ...found] : found;
+  const searching = Boolean(path) && loading;
+  const noMatch = Boolean(path) && !loading && found.length === 0;
   return (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('بحث بالاسم أو الكود أو الهاتف', 'Name, code or phone')} aria-label={tr('بحث عن عميل', 'Search customer')} />
-      <Select value={value?.id ?? ''} onChange={(e) => onChange(list.find((c) => c.id === e.target.value) ?? null)} aria-label={tr('العميل', 'Customer')}>
-        <option value="">{tr('اختر العميل', 'Choose customer')}</option>
-        {list.map((c) => (
-          <option key={c.id} value={c.id}>{c.code} · {c.nameAr}</option>
-        ))}
-      </Select>
+    <div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('بحث بالاسم أو الكود أو الهاتف', 'Name, code or phone')} aria-label={tr('بحث عن عميل', 'Search customer')} />
+        <Select value={value?.id ?? ''} onChange={(e) => onChange(list.find((c) => c.id === e.target.value) ?? null)} aria-label={tr('العميل', 'Customer')}>
+          <option value="">{searching ? tr('جارٍ التحميل…', 'Loading…') : tr('اختر العميل', 'Choose customer')}</option>
+          {list.map((c) => (
+            <option key={c.id} value={c.id}>{c.code} · {c.nameAr}</option>
+          ))}
+        </Select>
+      </div>
+      {representativeId ? (
+        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+          {scoped ? tr('عملاء هذا المندوب فقط', 'Only this representative’s customers') : tr('كل العملاء', 'All customers')}
+          {' · '}
+          <button type="button" className="link" onClick={() => setAll((v) => !v)}>{scoped ? tr('بحث في كل العملاء', 'Search all customers') : tr('عملاء المندوب فقط', 'This representative only')}</button>
+        </div>
+      ) : null}
+      {noMatch ? <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{tr('لا يوجد عملاء مطابقون', 'No matching customers')}</div> : null}
+      {!path ? <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{tr('اكتب للبحث عن عميل', 'Type to search for a customer')}</div> : null}
     </div>
   );
 }

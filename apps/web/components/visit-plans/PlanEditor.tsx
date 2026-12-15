@@ -105,7 +105,7 @@ export function PlanEditor({ plan, onClose, onSaved }: { plan?: PlanDetail; onCl
 
       <Field className="col-12" label={tr('إضافة عميل للخطة', 'Add a customer to the plan')}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
-          <div style={{ flex: 1 }}><CustomerPicker value={picked} onChange={setPicked} /></div>
+          <div style={{ flex: 1 }}><CustomerPicker key={repId} value={picked} onChange={setPicked} representativeId={repId || undefined} /></div>
           <Button icon="plus" variant="soft" onClick={add} disabled={!picked}>{tr('إضافة', 'Add')}</Button>
         </div>
       </Field>
