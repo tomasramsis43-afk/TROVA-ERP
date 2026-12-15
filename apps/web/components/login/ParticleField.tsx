@@ -72,7 +72,17 @@ export function ParticleField({ className = 'login-particles' }: { className?: s
       }
     };
 
+    // The colour follows the --particle-rgb custom property (light vs dark backdrop); re-read about once a second.
+    let tint = DOT;
+    let tintAge = 0;
+    const readTint = () => {
+      tint = getComputedStyle(canvas).getPropertyValue('--particle-rgb').trim() || DOT;
+    };
+    readTint();
+
     const draw = () => {
+      if (++tintAge > 60) { tintAge = 0; readTint(); }
+      const DOT = tint;
       ctx.clearRect(0, 0, width, height);
       for (let i = 0; i < particles.length; i++) {
         const a = particles[i];
