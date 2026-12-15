@@ -85,6 +85,14 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Contracts and installments — 2026-12-15 (branch `feat/contracts`)
+
+- **Data:** migration `0049_contracts` adds `Contract`, `ContractInstallment`, `ContractInstallmentPayment`, `ContractVisit` and `ContractTermination`. New chart accounts: `28` deferred maintenance revenue, `63` bad debts. Details and accounting in [ADR 0002](architecture/0002-contracts-and-installments.md), section 10.
+- **API:** `GET /contracts`, `GET /contracts/:id`, `GET /contracts/installments/due`, `GET /contracts/visits/due`, `POST /contracts`, `POST /contracts/:id/collect`, `PATCH /contracts/installments/:id`, `POST /contracts/:id/respread`, `POST /contracts/visits/:id/complete`, `POST /contracts/:id/terminate/preview`, `POST /contracts/:id/terminate`.
+- **Settings (optional):** `contracts.commissionPercent` (default technician commission, else 0) and `contracts.terminationFeePercent` (default 10).
+- **Web:** page `/contracts` in the Sales menu, contract detail (collect, change an installment, reschedule, confirm a maintenance visit, end early with the usual options pre-selected) and a Contracts tab on the customer file.
+- **Verified:** API typecheck and build; contracts unit tests (10) and e2e (9); the full API suite on a freshly migrated and seeded database (114 suites, 582 tests); root lint and typecheck; web production build; `audit:web-api` (338 routes, 0 unmatched, 0 rejected bodies); a browser run of creating a 12-month filter contract with a down payment, collecting an installment and ending it early with the device returned (refund, fee kept, rest cancelled), with no page errors, and the page at phone width.
+
 ## Filters and cartridge schedule — 2026-12-15 (branch `feat/filter-schedule`)
 
 - **Data:** migration `0048_filter_schedule` adds `FilterModel`/`FilterStage` (each stage has a change interval in months, set by the owner), `CustomerFilter` (a filter installed at a customer) and `FilterStageChange` (change history). The next change of a stage is computed at read time: its last change, or the installation day, plus its interval. A changed interval applies to every installed filter of that model.

@@ -38,6 +38,7 @@ const NAV: NavGroup[] = [
       { href: '/sales/orders', ar: 'عروض وأوامر البيع', en: 'Quotes & orders', icon: 'clipboard', perm: 'sales:view' },
       { href: '/ecommerce', ar: 'التجارة الإلكترونية', en: 'E-commerce', icon: 'cart', perm: 'sales:view' },
       { href: '/customers', ar: 'العملاء', en: 'Customers', icon: 'users', perm: 'customers:view' },
+      { href: '/contracts', ar: 'العقود والأقساط', en: 'Contracts & installments', icon: 'file', perm: 'contracts:view' },
     ],
   },
   {
@@ -198,6 +199,7 @@ const TITLES: { prefix: string; ar: string; en: string }[] = [
   { prefix: '/crm/follow-ups', ar: 'المتابعات', en: 'Follow-ups' },
   { prefix: '/visit-plans', ar: 'خطط زيارات المناديب', en: 'Visit plans' },
   { prefix: '/filters', ar: 'الفلاتر ومواعيد الشمع', en: 'Filters & cartridges' },
+  { prefix: '/contracts', ar: 'العقود والأقساط', en: 'Contracts & installments' },
   { prefix: '/crm/opportunities', ar: 'العملاء المحتملون', en: 'Opportunities' },
   { prefix: '/crm/customers', ar: 'ملف العميل الشامل', en: 'Customer 360' },
   { prefix: '/crm', ar: 'خدمة العملاء', en: 'Customer service' },

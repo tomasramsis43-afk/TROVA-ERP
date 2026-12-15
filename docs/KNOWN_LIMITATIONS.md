@@ -15,6 +15,14 @@ This file lists limitations that still need validation or implementation. The ma
 - "Today" for plans and visits is the server's UTC date, so between midnight and 02:00/03:00 Egypt time the phone still shows the previous day's plan.
 - One plan per representative per day; a cancelled plan is replaced (not kept) when a new plan is made for the same day. The audit log keeps the history.
 
+## Contracts and installments
+
+- Confirming a maintenance visit recognises its revenue and records the cartridge changes, but does not take the cartridges out of stock; issue them separately (van stock or a stock movement).
+- Collecting installments and confirming maintenance visits are available on the web only; the mobile app does not have them yet.
+- There is no manual "defaulted" action; a contract becomes `DEFAULTED` only when it ends early with the balance kept as a debt.
+- Ending a device contract early with the device returned runs the sales return and the termination as two idempotent steps; if the second fails, repeating the request completes it without a second return.
+- Installments carry no interest or late fees.
+
 ## Web and financial workflows
 
 - Web document creation flows (invoices, orders, and POS) need a complete browser end-to-end pass.

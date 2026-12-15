@@ -1,6 +1,6 @@
 # ADR 0002 — Customer contracts and installments (water-filter business)
 
-**Status:** Proposed design, all questions answered (2026-12-14). Nothing in this document is implemented yet.
+**Status:** Implemented (2026-12-15), branches `feat/filter-schedule` and `feat/contracts`. Section 10 records where the implementation differs from the proposal below.
 **Scope of this ADR:** the contract and installment layer only. Periodic maintenance scheduling, technician daily dispatch, and technician custody settlement are separate follow-up designs (see "Out of scope").
 
 ## 0. Decisions recorded from the owner
@@ -312,3 +312,20 @@ Still needed from the owner before the maintenance part is built: the **replacem
 - API e2e against disposable PostgreSQL: activation posts exactly one invoice and one balanced journal entry; idempotent retry creates one contract; collection updates the customer's ledger balance and the installment atomically; cross-organization and cross-branch access is rejected.
 - Web/API route audit (`npm run audit:web-api`) stays at zero mismatches.
 - CI-equivalent suite from `AGENTS.md`; the status page is updated only after checks actually ran.
+
+## 10. As implemented (2026-12-15)
+
+- **Migrations:** `0048_filter_schedule` (filter models, stages, installed filters, cartridge changes) and `0049_contracts` (contracts, installments, installment payments, maintenance visits, terminations). There is no `DRAFT` status: a contract is created `ACTIVE` in one step. Visits have no `MISSED` status; an unvisited planned visit simply shows as overdue.
+- **Stage intervals are set by the owner.** Each filter model has its own stages, and every stage has its own change interval in months (1–120), edited on the Filters page. New organizations start with a 5-stage and a 7-stage model (3, 6, 6, 24, 12 months; stages 6 and 7: 12 months). A changed interval applies to every installed filter of that model.
+- **Device sale:** the contract first creates an ordinary credit sales invoice (stock, revenue, cost of goods, receivable), with the down payment as its paid amount, then the contract and its equal installments (the remainder is on the last one). Both steps are idempotent by the contract's key, so a retry after a failure in between finishes the contract without selling twice. The invoice carries no representative, so the daily commission accrual does not pay the technician a second time.
+- **Maintenance contract:** Dr receivables / Cr deferred maintenance revenue (account `28`) at signing. Visits are planned from the filter's stage due dates over the contract, merged by calendar month; overdue stages go into the first visit. The contract value is shared between visits by the stages' product retail prices, or by stage count when no prices are set. Completing a visit posts Dr deferred revenue / Cr sales for that visit's share and records the cartridge changes on the filter. Cartridge stock is not moved by the visit (see Known limitations).
+- **Commission:** a percentage of the contract value, accrued at signing (Dr commission expense / Cr accrued liabilities) as a `CommissionEntry` that the existing payout pays. The default rate is the setting `contracts.commissionPercent` (0 when unset); the contract form can override it.
+- **Collection:** FIFO over open installments, into an office cash box or bank, or into the technician's custody box. Overpayment is refused.
+- **Schedule changes:** change one installment's date or amount (the difference is spread over the later unpaid installments, so the total never changes), or reschedule everything left over a new number of months. A reason is required and audited.
+- **Early termination: the usual options are the defaults of the screen.**
+  - Device returned: refund what was paid minus a deduction, cancel the unpaid installments, reverse the commission in proportion to what the company does not keep. The device comes back through an ordinary sales return.
+  - Device kept by the customer: no refund, the unpaid balance stays owed (contract `DEFAULTED`), commission kept.
+  - Maintenance: refund what was paid minus the visits already delivered and the fee, cancel the unpaid balance, reverse the commission in proportion.
+  - Suggested deduction = delivered value + fee, capped at what was paid. The fee is the setting `contracts.terminationFeePercent` (default 10 % of the contract value). Every option can be changed per case. Writing off as bad debt (account `63`) needs `contracts:approve`.
+- **Permissions:** resource `contracts` plus `contracts:collect`, `contracts:adjust`, `contracts:terminate`. Accountant: view, collect, adjust. Sales manager: everything. Customer service: view, update (complete visits). Representative: view and collect on their own contracts.
+- **Web:** page `/contracts` (contracts, installments due, maintenance visits due), contract detail with collection, schedule changes, visit completion and termination with a live preview, and a Contracts tab on the customer file.

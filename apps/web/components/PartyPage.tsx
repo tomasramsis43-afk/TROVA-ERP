@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { Icon } from './Icon';
 import { CustomerVisitReport } from './visit-plans/CustomerVisitReport';
 import { CustomerFilters } from './filters/CustomerFilters';
+import { CustomerContracts } from './contracts/CustomerContracts';
 import { CompanyProfile, printReportDocument } from './PrintTemplates';
 
 type Kind = 'customers' | 'suppliers';
@@ -188,7 +189,7 @@ export function PartyPage({ kind }: { kind: Kind }) {
 function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
   const { tr, lang } = useApp();
   const me = useMe();
-  const [tab, setTab] = useState<'info' | 'statement' | 'aging' | 'visits' | 'filters'>('info');
+  const [tab, setTab] = useState<'info' | 'statement' | 'aging' | 'visits' | 'filters' | 'contracts'>('info');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const company = useApi<CompanyProfile>('company-profile');
@@ -214,6 +215,7 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
           { id: 'aging', label: tr('أعمار الديون', 'Aging') },
           ...(kind === 'customers' ? [{ id: 'visits' as const, label: tr('الزيارات', 'Visits') }] : []),
           ...(kind === 'customers' && can(me, 'filters:view') ? [{ id: 'filters' as const, label: tr('الفلاتر والشمع', 'Filters') }] : []),
+          ...(kind === 'customers' && can(me, 'contracts:view') ? [{ id: 'contracts' as const, label: tr('العقود والأقساط', 'Contracts') }] : []),
         ]}
       />
 
@@ -358,6 +360,7 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
 
       {tab === 'visits' && kind === 'customers' ? <CustomerVisitReport customerId={party.id} /> : null}
       {tab === 'filters' && kind === 'customers' ? <CustomerFilters customerId={party.id} /> : null}
+      {tab === 'contracts' && kind === 'customers' ? <CustomerContracts customer={party} /> : null}
     </div>
   );
 }

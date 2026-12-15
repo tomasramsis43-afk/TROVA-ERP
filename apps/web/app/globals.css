@@ -1202,3 +1202,27 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 .filter-model-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .filter-model-stages li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
 .filter-model-stages strong { font-weight: 600; color: var(--text-2); }
+
+/* ---------- Contracts and installments ---------- */
+.contract-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 14px; }
+.contract-lines { display: grid; gap: 8px; margin-block: 4px 14px; }
+.contract-line { display: flex; gap: 8px; align-items: center; }
+.contract-line .grow { flex: 1 1 auto; min-width: 0; }
+.contract-line .qty { inline-size: 80px; flex: 0 0 80px; }
+.contract-line .price { inline-size: 120px; flex: 0 0 120px; }
+.contract-preview {
+  display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px 14px; margin-block-start: 4px;
+  background: var(--primary-soft); border-radius: var(--r-sm); color: var(--text-2);
+}
+.contract-preview span { display: inline-flex; gap: 8px; align-items: baseline; }
+.term-sum {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 0;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-soft);
+}
+.term-sum div { display: grid; gap: 2px; }
+.term-sum dt { color: var(--text-2); font-size: 12px; }
+.term-sum dd { margin: 0; }
+@media (max-width: 640px) {
+  .contract-line { flex-wrap: wrap; }
+  .contract-line .grow { flex-basis: 100%; }
+}
