@@ -447,6 +447,7 @@ model Product {
   @@index([nameEn])
   purchaseOrderLines PurchaseOrderLine[]
   salesOrderLines SalesOrderLine[]
+  filterStages    FilterStage[]
   organizationId String? @default(dbgenerated("default_org_id()"))
   @@index([organizationId])
 }
@@ -516,6 +517,7 @@ model Customer {
   salesInvoices SalesInvoice[]
   visits        RouteVisit[]
   visitPlanItems VisitPlanItem[]
+  filters        CustomerFilter[]
 
   @@index([nameAr])
   @@index([regionId])
@@ -1527,6 +1529,7 @@ model Representative {
   commissionRules  CommissionRule[]
   commissionEntries CommissionEntry[]
   visitPlans        VisitPlan[]
+  filterChanges     FilterStageChange[]
   visits           RouteVisit[]
   organizationId String? @default(dbgenerated("default_org_id()"))
   @@index([organizationId])
@@ -2478,5 +2481,82 @@ model CrmActivity {
   @@index([leadId])
   @@index([ticketId])
   @@index([branchId])
+  @@index([organizationId])
+}
+
+/// A filter model the company installs (for example 5-stage or 7-stage) and how often each stage is changed.
+model FilterModel {
+  id        String   @id @default(uuid())
+  nameAr    String
+  nameEn    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stages         FilterStage[]
+  units          CustomerFilter[]
+  organizationId String?          @default(dbgenerated("default_org_id()"))
+
+  @@index([organizationId])
+}
+
+/// One stage (cartridge) of a filter model. The owner sets how many months it lasts.
+model FilterStage {
+  id             String  @id @default(uuid())
+  filterModelId  String
+  stageNo        Int
+  nameAr         String
+  nameEn         String?
+  intervalMonths Int
+  /// The cartridge product sold when this stage is changed, if it is in the catalogue.
+  productId      String?
+
+  filterModel    FilterModel @relation(fields: [filterModelId], references: [id], onDelete: Cascade)
+  product        Product?    @relation(fields: [productId], references: [id])
+  organizationId String?     @default(dbgenerated("default_org_id()"))
+
+  @@unique([filterModelId, stageNo])
+  @@index([organizationId])
+}
+
+/// A filter installed at a customer. The next change of each stage is computed from its last change.
+model CustomerFilter {
+  id            String    @id @default(uuid())
+  customerId    String
+  filterModelId String
+  installedAt   DateTime  @db.Date
+  serialNo      String?
+  note          String?
+  isActive      Boolean   @default(true)
+  removedAt     DateTime? @db.Date
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  customer       Customer               @relation(fields: [customerId], references: [id])
+  filterModel    FilterModel            @relation(fields: [filterModelId], references: [id])
+  changes        FilterStageChange[]
+  organizationId String?                @default(dbgenerated("default_org_id()"))
+
+  @@index([customerId])
+  @@index([organizationId])
+}
+
+/// A record that some stages of an installed filter were changed on a date.
+model FilterStageChange {
+  id               String   @id @default(uuid())
+  customerFilterId String
+  stageNo          Int
+  changedAt        DateTime @db.Date
+  representativeId String?
+  note             String?
+  createdById      String
+  createdAt        DateTime @default(now())
+
+  customerFilter CustomerFilter  @relation(fields: [customerFilterId], references: [id], onDelete: Cascade)
+  representative Representative? @relation(fields: [representativeId], references: [id])
+  organizationId String?         @default(dbgenerated("default_org_id()"))
+
+  @@index([customerFilterId, stageNo, changedAt])
   @@index([organizationId])
 }

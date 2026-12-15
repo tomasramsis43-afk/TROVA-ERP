@@ -171,6 +171,31 @@ async function seedFiscalPeriod(organizationId: string): Promise<void> {
   }
 }
 
+/**
+ * Suggested 5-stage and 7-stage filter models, created once when an organization has none.
+ * The intervals are common starting values; the owner changes them in Settings, Filters.
+ */
+async function seedFilterModels(): Promise<void> {
+  if (await prisma.filterModel.count()) return;
+  const five = [
+    { nameAr: 'شمعة القطن (رواسب)', nameEn: 'Sediment (PP)', intervalMonths: 3 },
+    { nameAr: 'شمعة الكربون الحبيبي', nameEn: 'Granular carbon (GAC)', intervalMonths: 6 },
+    { nameAr: 'شمعة الكربون البلوك', nameEn: 'Carbon block (CTO)', intervalMonths: 6 },
+    { nameAr: 'الممبرين', nameEn: 'RO membrane', intervalMonths: 24 },
+    { nameAr: 'شمعة الكربون النهائية', nameEn: 'Post carbon', intervalMonths: 12 },
+  ];
+  const seven = [
+    ...five,
+    { nameAr: 'شمعة المعادن', nameEn: 'Mineral', intervalMonths: 12 },
+    { nameAr: 'الشمعة القلوية', nameEn: 'Alkaline', intervalMonths: 12 },
+  ];
+  for (const [nameAr, nameEn, stages] of [['فلتر 5 مراحل', '5-stage filter', five], ['فلتر 7 مراحل', '7-stage filter', seven]] as const) {
+    await prisma.filterModel.create({
+      data: { nameAr, nameEn, stages: { create: stages.map((s, i) => ({ ...s, stageNo: i + 1 })) } },
+    });
+  }
+}
+
 // A fingerprint of everything the seed depends on. When it matches the stored one the seed is skipped,
 // so a restart (for example waking a sleeping free-tier instance) does not repeat minutes of upserts.
 function seedFingerprint(): string {
@@ -205,6 +230,7 @@ async function main(): Promise<void> {
   await seedChartOfAccounts();
   await seedMainCashbox();
   await seedFiscalPeriod(org.id);
+  await seedFilterModels();
   await applySqlFiles();
   await prisma.setting.upsert({
     where: { organizationId_key: { organizationId: org.id, key: FINGERPRINT_KEY } },

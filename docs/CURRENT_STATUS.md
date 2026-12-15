@@ -85,6 +85,14 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Filters and cartridge schedule — 2026-12-15 (branch `feat/filter-schedule`)
+
+- **Data:** migration `0048_filter_schedule` adds `FilterModel`/`FilterStage` (each stage has a change interval in months, set by the owner), `CustomerFilter` (a filter installed at a customer) and `FilterStageChange` (change history). The next change of a stage is computed at read time: its last change, or the installation day, plus its interval. A changed interval applies to every installed filter of that model.
+- **Seed:** when an organization has no filter models, a 5-stage and a 7-stage model are created with starting intervals (3, 6, 6, 24 and 12 months; stages 6 and 7: 12 months). The owner edits them on the Filters page.
+- **API:** `GET /filters/models`, `POST /filters/models`, `PUT /filters/models/:id` (models need `settings:update`), `GET /filters/customers/:customerId`, `POST /filters/units`, `PATCH /filters/units/:id`, `POST /filters/units/:id/changes`, `GET /filters/due?until=`. New permission resource `filters`: customer service view/create/update, sales manager all.
+- **Web:** a "Filters" tab in the customer file (installed filters, every stage's next change and status, record a change, remove a filter, change history) and a new page `/filters` (cartridges due, overdue first; filter models and their intervals).
+- **Verified:** API typecheck and build, `filters` unit tests (3) and e2e (7), web typecheck, lint, production build, `audit:web-api` (0 unmatched), and a browser run of adding a filter, recording a change, the due list and the model editor with no page errors.
+
 ## Customer visit report — 2026-12-15 (branch `feat/customer-visit-report`)
 
 - **API:** `GET /visit-plans/customer/:customerId/report?from&to` (permission `routes:view`, representative-scoped) merges logged visits with sent plan stops in the period. It returns a summary: visits done by outcome, planned stops done, missed and upcoming, the completion rate, the last visit and the next planned visit. `GET …/report/export?format=xlsx|pdf&lang=ar|en` exports the same table. The default period is the last 180 days through the next 30.

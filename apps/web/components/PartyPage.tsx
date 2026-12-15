@@ -4,10 +4,11 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from './Providers';
 import { ResourcePage, FieldDef } from './ResourcePage';
 import { Badge, Card, DataTable, DateText, DetailGrid, ErrorNote, Loading, Money, Select, Tabs, Button, SummaryStrip } from './ui';
-import { useApi, useOptions, useUrlParam } from '@/lib/hooks';
+import { can, useApi, useMe, useOptions, useUrlParam } from '@/lib/hooks';
 import { formatMoney } from '@/lib/format';
 import { Icon } from './Icon';
 import { CustomerVisitReport } from './visit-plans/CustomerVisitReport';
+import { CustomerFilters } from './filters/CustomerFilters';
 import { CompanyProfile, printReportDocument } from './PrintTemplates';
 
 type Kind = 'customers' | 'suppliers';
@@ -186,7 +187,8 @@ export function PartyPage({ kind }: { kind: Kind }) {
 
 function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
   const { tr, lang } = useApp();
-  const [tab, setTab] = useState<'info' | 'statement' | 'aging' | 'visits'>('info');
+  const me = useMe();
+  const [tab, setTab] = useState<'info' | 'statement' | 'aging' | 'visits' | 'filters'>('info');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const company = useApi<CompanyProfile>('company-profile');
@@ -211,6 +213,7 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
           { id: 'statement', label: tr('كشف الحساب', 'Statement') },
           { id: 'aging', label: tr('أعمار الديون', 'Aging') },
           ...(kind === 'customers' ? [{ id: 'visits' as const, label: tr('الزيارات', 'Visits') }] : []),
+          ...(kind === 'customers' && can(me, 'filters:view') ? [{ id: 'filters' as const, label: tr('الفلاتر والشمع', 'Filters') }] : []),
         ]}
       />
 
@@ -354,6 +357,7 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
       ) : null}
 
       {tab === 'visits' && kind === 'customers' ? <CustomerVisitReport customerId={party.id} /> : null}
+      {tab === 'filters' && kind === 'customers' ? <CustomerFilters customerId={party.id} /> : null}
     </div>
   );
 }

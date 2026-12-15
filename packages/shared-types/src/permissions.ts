@@ -20,6 +20,7 @@ export const RESOURCES = [
   'vehicles',
   'routes',
   'visit_plans',
+  'filters',
   'hr',
   'reports',
   'settings',

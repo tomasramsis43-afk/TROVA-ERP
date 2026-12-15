@@ -58,6 +58,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     ...crud('vehicles'),
     ...crud('routes'),
     ...crud('visit_plans', ['view', 'create', 'update', 'cancel']),
+    ...crud('filters'),
     ...crud('reports', ['view']),
     ...crud('branches', ['view']),
     'sales:discount',
@@ -82,6 +83,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     ...crud('routes', ['view']),
     // Customer service prepares the representatives' daily visit plans and follows their results.
     ...crud('visit_plans', ['view', 'create', 'update', 'cancel']),
+    // Customer service keeps each customer's filters and follows when their cartridges are due.
+    ...crud('filters', ['view', 'create', 'update']),
     ...crud('branches', ['view']),
   ],
   REPRESENTATIVE: [
