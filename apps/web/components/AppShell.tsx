@@ -8,6 +8,7 @@ import { useApp } from './Providers';
 import { Breadcrumbs, SearchInput } from './system';
 import { useApi, useDebounced, useMe, can } from '@/lib/hooks';
 import { initials } from '@/lib/format';
+import { ParticleField } from './login/ParticleField';
 
 interface NavItem {
   href: string;
@@ -321,6 +322,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app">
+      <div className="app-backdrop" aria-hidden="true"><ParticleField className="app-particles" /></div>
       <a className="skip-link" href="#main-content">{tr('تخطي إلى المحتوى', 'Skip to content')}</a>
       <div className={`side-overlay${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
       <aside className={`sidebar${open ? ' open' : ''}`} id="app-menu" aria-label={tr('القائمة الكاملة', 'Full menu')}>
