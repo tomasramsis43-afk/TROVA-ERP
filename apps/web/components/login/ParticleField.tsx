@@ -13,7 +13,7 @@ const POINTER_RADIUS = 160;
 
 interface Particle { x: number; y: number; vx: number; vy: number; r: number; hx: number; hy: number }
 
-export function ParticleField() {
+export function ParticleField({ className = 'login-particles' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -150,5 +150,5 @@ export function ParticleField() {
     };
   }, []);
 
-  return <canvas ref={ref} className="login-particles" aria-hidden="true" />;
+  return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

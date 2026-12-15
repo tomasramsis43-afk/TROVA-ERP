@@ -250,7 +250,20 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 }
 
 /* ───────────────────────────── 4) الهيكل ───────────────────────────── */
-.app { min-height: 100vh; display: block; padding: 12px; }
+.app { min-height: 100vh; display: block; padding: 12px; position: relative; isolation: isolate; }
+
+/* Same water backdrop as the login page, fixed behind the whole application. */
+.app-backdrop {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .14), transparent 62%),
+    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .34), transparent 60%),
+    linear-gradient(170deg, #0a2a52 0%, #04152b 70%);
+}
+.app-particles { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+/* Headings that sit directly on the backdrop (outside cards) stay readable. */
+.page-head .page-title { color: #fff; }
+.page-head .page-sub, .app .breadcrumbs, .app .breadcrumbs a { color: #b9d3e6; }
 
 /* القائمة الكاملة: درج يُفتح عند الطلب من زر «الكل» في الشريط السفلي، على كل أحجام الشاشة */
 .sidebar {
