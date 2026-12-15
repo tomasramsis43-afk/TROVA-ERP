@@ -653,15 +653,18 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   --water-clear: #5fd8ee;
   --water-ink: #d8ecf7;
   --water-sub: #8fb1cc;
-  min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; background: var(--bg);
-}
-.login-art {
+  min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr;
+  position: relative; isolation: isolate; overflow: hidden; color: #fff;
   background:
-    radial-gradient(700px 520px at 50% 62%, rgba(95, 216, 238, .16), transparent 62%),
-    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .32), transparent 60%),
+    radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .14), transparent 62%),
+    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .34), transparent 60%),
     linear-gradient(170deg, var(--water-mid) 0%, var(--water-deep) 70%);
-  color: #fff; padding: 48px 56px; display: grid; grid-template-rows: auto 1fr auto; gap: 20px;
-  position: relative; overflow: hidden;
+}
+/* components/login/ParticleField.tsx paints behind everything and follows the pointer. */
+.login-particles { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; }
+.login-art {
+  padding: 48px 56px; display: grid; grid-template-rows: auto 1fr auto; gap: 20px;
+  position: relative; pointer-events: none;
 }
 .login-art-head { display: flex; align-items: center; gap: 12px; }
 .login-art-brand { font-weight: 800; font-size: 17px; letter-spacing: .3px; }
@@ -671,11 +674,33 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 .login-art p { color: var(--water-sub); font-size: 14.5px; max-width: 360px; line-height: 1.85; margin: 0; }
 .login-art-foot { font-size: 12px; color: var(--water-sub); }
 .login-form-wrap { display: flex; align-items: center; justify-content: center; padding: 40px; }
-.login-card { width: 100%; max-width: 380px; }
-.login-card h2 { font-size: 26px; margin: 0 0 6px; font-weight: 800; }
-.login-card .sub { color: var(--sub); font-size: 13.5px; margin-bottom: 26px; }
+/* Frosted-glass form: the particles stay visible, blurred, behind it. */
+.login-card {
+  width: 100%; max-width: 400px; padding: 30px 30px 24px; border-radius: 24px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+  border: 1px solid rgba(255, 255, 255, .2);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.login-card h2 { font-size: 26px; margin: 0 0 6px; font-weight: 800; color: #fff; }
+.login-card .sub { color: var(--water-sub); font-size: 13.5px; margin-bottom: 24px; }
 .login-card .field { margin-bottom: 15px; }
-.login-foot { margin-top: 22px; font-size: 12px; color: var(--sub); text-align: center; }
+.login-card .field > label { color: var(--water-ink); }
+.login-card .input {
+  background: rgba(4, 21, 43, .38); border-color: rgba(255, 255, 255, .2); color: #fff;
+}
+.login-card .input::placeholder { color: rgba(216, 236, 247, .5); }
+.login-card .input:focus { border-color: var(--water-clear); box-shadow: 0 0 0 3px rgba(95, 216, 238, .25); }
+.login-card a { color: var(--water-clear); }
+.login-card .muted { color: var(--water-sub); }
+.login-card-mark { background: rgba(95, 216, 238, .16); color: var(--water-clear); box-shadow: none; }
+.login-card .login-lang { color: var(--water-ink); border-color: rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .06); }
+.login-card .login-lang:hover { background: rgba(255, 255, 255, .14); }
+.login-foot { margin-top: 20px; font-size: 12px; color: var(--water-sub); text-align: center; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-card { background: rgba(10, 42, 82, .92); }
+}
 .login-card .login-enter { animation: login-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
 
 /* The 3D filter column (components/login/FilterColumn.tsx) */
@@ -798,6 +823,7 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .content { padding: 14px 4px 100px; }
   .col-6, .col-5, .col-4, .col-3, .col-7, .col-8, .col-9, .col-10, .col-11 { grid-column: span 12; }
   .login-page { grid-template-columns: 1fr; }
+  .login-form-wrap { padding: 8px 16px 32px; }
   .login-art { padding: 22px 22px 8px; grid-template-rows: auto auto; }
   .login-art-stage { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .login-art-stage p, .login-art-foot, .filter3d-label { display: none; }

@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { useApp } from '@/components/Providers';
 import { Button, Field, Input } from '@/components/ui';
 import { FilterColumn } from '@/components/login/FilterColumn';
+import { ParticleField } from '@/components/login/ParticleField';
 
 export default function LoginPage() {
   const { tr, lang, toggleLang } = useApp();
@@ -55,6 +56,7 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
+      <ParticleField />
       <section className="login-art">
         <div className="login-art-head">
           <div className="brand-mark" style={{ width: 42, height: 42, flexBasis: 42 }}>
@@ -86,10 +88,10 @@ export default function LoginPage() {
         <form className="login-card" onSubmit={submit}>
           <div className="login-enter">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
-              <div className="brand-mark" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', boxShadow: 'none' }}>
+              <div className="brand-mark login-card-mark">
                 <Icon name="chart" size={20} />
               </div>
-              <button type="button" className="btn ghost sm" onClick={toggleLang}>
+              <button type="button" className="btn ghost sm login-lang" onClick={toggleLang}>
                 <Icon name="globe" size={14} />
                 {lang === 'ar' ? 'English' : 'العربية'}
               </button>
