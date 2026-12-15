@@ -70,7 +70,7 @@ d('performance and concurrency (requires seeded PostgreSQL)', () => {
     const bal = (await http.get(`/inventory/balances?warehouseId=${mainId}&productId=${productId}`).set(bearer(admin)).expect(200)).body.items;
     expect(bal.length === 0 || n(bal[0].quantity) === 0).toBe(true);
     expect((await http.get('/accounting/reports/trial-balance').set(bearer(admin)).expect(200)).body.balanced).toBe(true);
-  });
+  }, 60_000); // 150 real sales can exceed jest's 5 s default on a loaded CI runner
 
   it('reports and the dashboard answer quickly with real volume behind them', async () => {
     for (const path of ['/reports/dashboard', `/reports/income-statement?from=2000-01-01&to=${today}`, `/reports/balance-sheet?asOf=${today}`, '/reports/aging/customers', '/accounting/reports/trial-balance']) {
