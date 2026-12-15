@@ -13,6 +13,7 @@ import { Alert, SafeAreaView, Text, View } from 'react-native';
 import { hasSession, logout, onSessionExpired } from './src/api/client';
 import { BottomNav, NavKey } from './src/components/BottomNav';
 import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
+import { applyPublishedUpdate } from './src/core/appUpdates';
 import { startAutoSync } from './src/sync/syncRunner';
 import { databaseIsHealthy } from './src/db/database';
 import { Lang, getLang, setLang, t } from './src/i18n';
@@ -108,6 +109,9 @@ export default function App() {
     else if (target === 'close') setTab('close');
     else setTab('today');
   }, []);
+
+  // Once per launch: pick up screens published since this APK was built.
+  useEffect(() => { void applyPublishedUpdate(); }, []);
 
   useEffect(() => (signedIn ? startAutoSync(bump) : undefined), [signedIn, bump]);
 

@@ -64,6 +64,11 @@
         }
       ]
     ],
-    "owner": "tomasramsiss"
+    "owner": "tomasramsiss",
+    "updates": {
+      "url": "https://u.expo.dev/c8e17f2c-e624-4106-b752-6e0b61f0ca60",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }
