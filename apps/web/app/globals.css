@@ -215,6 +215,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; }
+code { overflow-wrap: anywhere; }
 input, select, textarea { font-family: inherit; }
 ::selection { background: rgba(10, 99, 209, .22); color: var(--text); }
 
@@ -850,6 +851,9 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .search-global { display: none; }
   .topbar { top: 8px; padding: 0 14px; }
   .content { padding: 14px 4px 100px; }
+  /* Nothing inside a page may widen the phone's layout viewport (the browser would shrink the whole page to fit). */
+  .content { overflow-x: clip; }
+  .form-grid > *, .row > *, .kpi-grid > *, .detail-grid > *, .summary-strip > * { min-width: 0; }
   .col-6, .col-5, .col-4, .col-3, .col-7, .col-8, .col-9, .col-10, .col-11 { grid-column: span 12; }
   .login-page { grid-template-columns: 1fr; }
   .login-form-wrap { padding: 8px 16px 32px; }
@@ -866,7 +870,7 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .topbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .breadcrumbs { display: none; }
   .topbar-spacer { display: none; }
-  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi { padding: 12px; }
   .kpi-value { font-size: 17px; }
   .modal { border-radius: 18px; }
