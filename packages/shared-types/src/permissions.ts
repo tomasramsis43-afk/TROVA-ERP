@@ -21,6 +21,7 @@ export const RESOURCES = [
   'routes',
   'visit_plans',
   'filters',
+  'contracts',
   'hr',
   'reports',
   'settings',
@@ -54,6 +55,10 @@ export const SPECIAL_PERMISSIONS = [
   'inventory:override_negative',
   'reports:view_all',
   'routes:log_visit',
+  // Installment contracts: collecting payments, rescheduling, and early termination.
+  'contracts:collect',
+  'contracts:adjust',
+  'contracts:terminate',
   // Financial workflow permissions (not plain CRUD).
   'finance:view',
   'finance:create',

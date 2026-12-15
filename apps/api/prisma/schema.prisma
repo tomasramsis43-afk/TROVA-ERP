@@ -518,6 +518,7 @@ model Customer {
   visits        RouteVisit[]
   visitPlanItems VisitPlanItem[]
   filters        CustomerFilter[]
+  contracts      Contract[]
 
   @@index([nameAr])
   @@index([regionId])
@@ -1530,6 +1531,7 @@ model Representative {
   commissionEntries CommissionEntry[]
   visitPlans        VisitPlan[]
   filterChanges     FilterStageChange[]
+  contracts         Contract[]
   visits           RouteVisit[]
   organizationId String? @default(dbgenerated("default_org_id()"))
   @@index([organizationId])
@@ -2536,6 +2538,8 @@ model CustomerFilter {
   customer       Customer               @relation(fields: [customerId], references: [id])
   filterModel    FilterModel            @relation(fields: [filterModelId], references: [id])
   changes        FilterStageChange[]
+  contracts      Contract[]
+  visits         ContractVisit[]
   organizationId String?                @default(dbgenerated("default_org_id()"))
 
   @@index([customerId])
@@ -2558,5 +2562,176 @@ model FilterStageChange {
   organizationId String?         @default(dbgenerated("default_org_id()"))
 
   @@index([customerFilterId, stageNo, changedAt])
+  @@index([organizationId])
+}
+
+enum ContractKind {
+  DEVICE_SALE
+  MAINTENANCE
+}
+
+enum ContractStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  DEFAULTED
+}
+
+enum ContractOrigin {
+  COMPANY
+  TECHNICIAN
+}
+
+enum InstallmentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  CANCELLED
+}
+
+enum ContractVisitStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+/// A customer contract paid in installments: a filter sold on installments, or a maintenance contract (see ADR 0002).
+/// The contract is a payment plan over the ordinary accounting: a device sale is one credit sales invoice; a maintenance
+/// contract is one receivable/deferred-revenue entry, recognised as revenue visit by visit.
+model Contract {
+  id                     String         @id @default(uuid())
+  number                 Int            @unique @default(autoincrement())
+  kind                   ContractKind
+  status                 ContractStatus @default(ACTIVE)
+  customerId             String
+  origin                 ContractOrigin
+  /// The technician who brought the customer (origin TECHNICIAN).
+  originRepresentativeId String?
+  contractDate           DateTime       @db.Date
+  totalValue             Decimal        @db.Decimal(18, 2)
+  downPayment            Decimal        @default(0) @db.Decimal(18, 2)
+  financedAmount         Decimal        @db.Decimal(18, 2)
+  months                 Int
+  firstDueDate           DateTime       @db.Date
+  /// The installed filter the contract covers (maintenance; optional for a device sale).
+  customerFilterId       String?
+  /// Commission percent frozen at signing (origin TECHNICIAN).
+  commissionRate         Decimal?       @db.Decimal(5, 2)
+  commissionAmount       Decimal        @default(0) @db.Decimal(18, 2)
+  /// DEVICE_SALE: the credit sales invoice.
+  salesInvoiceId         String?        @unique
+  /// MAINTENANCE: the receivable / deferred revenue entry posted at signing.
+  deferralEntryId        String?        @unique
+  /// MAINTENANCE: the receipt voucher of the down payment.
+  downPaymentVoucherId   String?        @unique
+  idempotencyKey         String         @unique
+  note                   String?
+  createdById            String
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  customer               Customer                @relation(fields: [customerId], references: [id])
+  originRepresentative   Representative?         @relation(fields: [originRepresentativeId], references: [id])
+  customerFilter         CustomerFilter?         @relation(fields: [customerFilterId], references: [id])
+  installments           ContractInstallment[]
+  visits                 ContractVisit[]
+  termination            ContractTermination?
+  organizationId         String?                 @default(dbgenerated("default_org_id()"))
+
+  @@index([customerId, status])
+  @@index([originRepresentativeId])
+  @@index([status, firstDueDate])
+  @@index([organizationId])
+}
+
+model ContractInstallment {
+  id         String            @id @default(uuid())
+  contractId String
+  sequence   Int
+  dueDate    DateTime          @db.Date
+  amount     Decimal           @db.Decimal(18, 2)
+  paidAmount Decimal           @default(0) @db.Decimal(18, 2)
+  status     InstallmentStatus @default(PENDING)
+  /// True once a user changed the amount or due date after the schedule was generated.
+  isAdjusted Boolean           @default(false)
+
+  contract       Contract                     @relation(fields: [contractId], references: [id])
+  payments       ContractInstallmentPayment[]
+  organizationId String?                      @default(dbgenerated("default_org_id()"))
+
+  @@unique([contractId, sequence])
+  @@index([dueDate, status])
+  @@index([organizationId])
+}
+
+/// The part of one receipt voucher that settled one installment.
+model ContractInstallmentPayment {
+  id            String   @id @default(uuid())
+  installmentId String
+  voucherId     String
+  amount        Decimal  @db.Decimal(18, 2)
+  createdAt     DateTime @default(now())
+
+  installment    ContractInstallment @relation(fields: [installmentId], references: [id])
+  organizationId String?             @default(dbgenerated("default_org_id()"))
+
+  @@unique([installmentId, voucherId])
+  @@index([voucherId])
+  @@index([organizationId])
+}
+
+/// MAINTENANCE: one planned maintenance visit, the stages it changes and the share of the contract value it earns.
+model ContractVisit {
+  id               String              @id @default(uuid())
+  contractId       String
+  sequence         Int
+  plannedDate      DateTime            @db.Date
+  customerFilterId String?
+  stageNos         Int[]
+  allocatedValue   Decimal             @db.Decimal(18, 2)
+  status           ContractVisitStatus @default(PLANNED)
+  doneAt           DateTime?           @db.Date
+  representativeId String?
+  /// The entry moving allocatedValue from deferred revenue to sales.
+  revenueEntryId   String?             @unique
+
+  contract       Contract        @relation(fields: [contractId], references: [id])
+  customerFilter CustomerFilter? @relation(fields: [customerFilterId], references: [id])
+  organizationId String?         @default(dbgenerated("default_org_id()"))
+
+  @@unique([contractId, sequence])
+  @@index([plannedDate, status])
+  @@index([organizationId])
+}
+
+/// How a contract was closed early (ADR 0002 section 5B). Written once, never edited.
+model ContractTermination {
+  id                  String   @id @default(uuid())
+  contractId          String   @unique
+  terminationDate     DateTime @db.Date
+  /// FULL, PARTIAL or NONE.
+  refundPolicy        String
+  paidAmount          Decimal  @db.Decimal(18, 2)
+  deduction           Decimal  @default(0) @db.Decimal(18, 2)
+  refundAmount        Decimal  @default(0) @db.Decimal(18, 2)
+  refundVoucherId     String?
+  deviceReturned      Boolean  @default(false)
+  returnInvoiceId     String?
+  /// CANCEL, KEEP_AS_DEBT or WRITE_OFF.
+  unpaidPolicy        String
+  unpaidAmount        Decimal  @db.Decimal(18, 2)
+  cancelledAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  writtenOffAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  /// REVERSE_FULL, REVERSE_PROPORTIONAL or KEEP.
+  commissionPolicy    String
+  commissionReversed  Decimal  @default(0) @db.Decimal(18, 2)
+  journalEntryId      String?
+  reason              String
+  createdById         String
+  createdAt           DateTime @default(now())
+
+  contract       Contract @relation(fields: [contractId], references: [id])
+  organizationId String?  @default(dbgenerated("default_org_id()"))
+
   @@index([organizationId])
 }

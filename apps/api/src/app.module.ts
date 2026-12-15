@@ -30,6 +30,7 @@ import { RepresentativesModule } from './modules/representatives/representatives
 import { RoutesModule } from './modules/routes/routes.module';
 import { VisitPlansModule } from './modules/visit-plans/visit-plans.module';
 import { FiltersModule } from './modules/filters/filters.module';
+import { ContractsModule } from './modules/contracts/contracts.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { TreasuryModule } from './modules/treasury/treasury.module';
@@ -69,6 +70,7 @@ import { UsersModule } from './modules/users/users.module';
     RoutesModule,
     VisitPlansModule,
     FiltersModule,
+    ContractsModule,
     VehiclesModule,
     RepresentativesModule,
     ReportsModule,

@@ -38,6 +38,9 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     ...crud('cheques', ['deposit', 'clear', 'bounce']),
     'accounting:adjust_balance',
     'reports:view_all',
+    ...crud('contracts', ['view']),
+    'contracts:collect',
+    'contracts:adjust',
   ],
   // Branch keepers are deliberately not given treasury/accounting view permissions.
   // ResourceScopeGuard turns out-of-scope ids into 404 before PermissionsGuard runs,
@@ -59,6 +62,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     ...crud('routes'),
     ...crud('visit_plans', ['view', 'create', 'update', 'cancel']),
     ...crud('filters'),
+    ...crud('contracts', ['view', 'create', 'update', 'cancel', 'approve']),
+    'contracts:collect',
+    'contracts:adjust',
+    'contracts:terminate',
     ...crud('reports', ['view']),
     ...crud('branches', ['view']),
     'sales:discount',
@@ -85,6 +92,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     ...crud('visit_plans', ['view', 'create', 'update', 'cancel']),
     // Customer service keeps each customer's filters and follows when their cartridges are due.
     ...crud('filters', ['view', 'create', 'update']),
+    // Customer service follows contracts and confirms maintenance visits.
+    ...crud('contracts', ['view', 'update']),
     ...crud('branches', ['view']),
   ],
   REPRESENTATIVE: [
@@ -94,6 +103,9 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     'routes:log_visit',
     // Their own plans only (scoped in VisitPlansService).
     ...crud('visit_plans', ['view']),
+    // Their own contracts only (scoped in ContractsService); field collection goes into their custody.
+    ...crud('contracts', ['view']),
+    'contracts:collect',
     ...crud('products', ['view']),
     ...crud('sales', ['view', 'create']),
     ...crud('inventory', ['view']),
@@ -135,6 +147,7 @@ export const CHART_OF_ACCOUNTS: SeedAccount[] = [
   { code: '24', nameAr: 'ضريبة القيمة المضافة', nameEn: 'VAT Payable', type: 'LIABILITY', parent: '2', postable: true },
   { code: '25', nameAr: 'شيكات تحت الدفع', nameEn: 'Cheques Payable', type: 'LIABILITY', parent: '2', postable: true },
   { code: '26', nameAr: 'مكافأة نهاية الخدمة مستحقة', nameEn: 'End-of-Service Provision', type: 'LIABILITY', parent: '2', postable: true },
+  { code: '28', nameAr: 'إيرادات صيانة مؤجلة', nameEn: 'Deferred Maintenance Revenue', type: 'LIABILITY', parent: '2', postable: true },
   { code: '27', nameAr: 'التأمينات الاجتماعية مستحقة', nameEn: 'Social Insurance Payable', type: 'LIABILITY', parent: '2', postable: true },
   { code: '3', nameAr: 'حقوق الملكية', nameEn: 'Equity', type: 'EQUITY', postable: false },
   { code: '31', nameAr: 'رأس المال', nameEn: 'Capital', type: 'EQUITY', parent: '3', postable: true },
@@ -157,6 +170,7 @@ export const CHART_OF_ACCOUNTS: SeedAccount[] = [
   { code: '59', nameAr: 'عجز وزيادة العهد', nameEn: 'Custody Shortage/Overage', type: 'EXPENSE', parent: '5', postable: true },
   { code: '60', nameAr: 'فروقات الجرد', nameEn: 'Inventory Adjustments', type: 'EXPENSE', parent: '5', postable: true },
   { code: '61', nameAr: 'التأمينات الاجتماعية (صاحب العمل)', nameEn: 'Employer Social Insurance', type: 'EXPENSE', parent: '5', postable: true },
+  { code: '63', nameAr: 'ديون معدومة', nameEn: 'Bad Debts', type: 'EXPENSE', parent: '5', postable: true },
   { code: '62', nameAr: 'مكافآت نهاية الخدمة', nameEn: 'End-of-Service Gratuity', type: 'EXPENSE', parent: '5', postable: true },
   { code: '34', nameAr: 'أرصدة افتتاحية', nameEn: 'Opening Balance Equity', type: 'EQUITY', parent: '3', postable: true },
 ];
