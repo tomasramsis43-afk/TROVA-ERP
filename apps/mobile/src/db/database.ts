@@ -25,6 +25,9 @@ export interface Customer {
   balance: string;
   /** Position on the representative's route; null/absent for customers added outside a route. */
   routeSequence?: number | null;
+  /** Where the customer is on the map, once someone has recorded it. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /** A visit the server already has for today, so the phone can mark the customer as visited. */

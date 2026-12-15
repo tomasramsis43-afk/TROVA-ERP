@@ -138,4 +138,19 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     expect((await push(tech.token, 'FILTER_CHANGE', { filterId, changedAt: today, stageNos: [9] })).status).toBe('REJECTED');
     expect((await push(tech.token, 'FILTER_CHANGE', { filterId, changedAt: '2099-01-01', stageNos: [1] })).status).toBe('REJECTED');
   });
+  it("records the customer's place on the map from the phone, and shows it to the next technician", async () => {
+    const opId = randomUUID();
+    const spot = { customerId, latitude: 30.0444196, longitude: 31.2357116 };
+    expect((await push(tech.token, 'CUSTOMER_LOCATION', spot, opId)).status).toBe('APPLIED');
+    expect((await push(tech.token, 'CUSTOMER_LOCATION', spot, opId)).status).toBe('DUPLICATE');
+    const onPhone = (await get('/sync/pull', tech.token).expect(200)).body.customers.find((c: { id: string }) => c.id === customerId);
+    expect(onPhone).toMatchObject({ latitude: 30.0444196, longitude: 31.2357116 });
+    expect((await get(`/customers/${customerId}`).expect(200)).body.locationSetAt).toBeTruthy();
+    // A technician who does not serve the customer, and coordinates off the globe, are refused.
+    expect((await push(other.token, 'CUSTOMER_LOCATION', { ...spot, latitude: 31 })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'CUSTOMER_LOCATION', { ...spot, latitude: 95 })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'CUSTOMER_LOCATION', { ...spot, longitude: -181 })).status).toBe('REJECTED');
+    // The office can correct it, but only as a pair.
+    await http.patch(`/customers/${customerId}`).set(bearer(admin)).send({ latitude: 31.2 }).expect(400);
+  });
 });

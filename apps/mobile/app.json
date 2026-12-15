@@ -49,6 +49,13 @@
         }
       ],
       [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow TROVA ERP to use your location to record where a customer is.",
+          "locationWhenInUsePermission": "Allow TROVA ERP to use your location to record where a customer is."
+        }
+      ],
+      [
         "@sentry/react-native/expo",
         {
           "organization": "tr-q3",

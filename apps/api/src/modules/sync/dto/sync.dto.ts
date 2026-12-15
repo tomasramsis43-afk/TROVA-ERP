@@ -27,6 +27,8 @@ export enum SyncOpType {
   CONTRACT_VISIT = 'CONTRACT_VISIT',
   /** Cartridges changed on a customer's filter (no money involved). */
   FILTER_CHANGE = 'FILTER_CHANGE',
+  /** The customer's place on the map, recorded by the representative standing at the door. */
+  CUSTOMER_LOCATION = 'CUSTOMER_LOCATION',
 }
 
 export class SyncOperationDto {

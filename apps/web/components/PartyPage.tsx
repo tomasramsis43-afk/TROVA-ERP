@@ -31,6 +31,9 @@ interface Party {
   route?: { id: string; nameAr: string; nameEn: string } | null;
   representative?: { id: string; nameAr: string } | null;
   isActive: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationSetAt?: string | null;
 }
 
 interface StatementRow {
@@ -97,6 +100,15 @@ export function PartyPage({ kind }: { kind: Kind }) {
         { name: 'regionId', label: tr('المنطقة', 'Region'), type: 'select', options: regions.options, col: 'col-4' },
         { name: 'routeId', label: tr('خط السير', 'Route'), type: 'select', options: routes.options, col: 'col-4' },
         { name: 'representativeId', label: tr('المندوب', 'Representative'), type: 'select', options: reps.options, col: 'col-4' },
+        {
+          name: 'latitude', label: tr('خط العرض (الموقع)', 'Latitude (location)'), type: 'number', col: 'col-4', step: 'any', min: '-90',
+          hint: tr('يسجله المندوب من الموبايل عادةً. أدخل خط العرض وخط الطول معاً.', 'Usually recorded by the representative on the phone. Enter latitude and longitude together.'),
+          transform: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+        },
+        {
+          name: 'longitude', label: tr('خط الطول (الموقع)', 'Longitude (location)'), type: 'number', col: 'col-4', step: 'any', min: '-180',
+          transform: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+        },
       );
     }
     base.push({ name: 'isActive', label: tr('نشط', 'Active'), type: 'checkbox', defaultValue: true, hideInCreate: true, col: 'col-4' });
@@ -181,6 +193,8 @@ export function PartyPage({ kind }: { kind: Kind }) {
         regionId: r.regionId ?? '',
         routeId: r.routeId ?? '',
         representativeId: r.representativeId ?? '',
+        latitude: r.latitude ?? '',
+        longitude: r.longitude ?? '',
       })}
     />
   );
@@ -242,6 +256,22 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
                       { label: tr('المنطقة', 'Region'), value: p.region ? (lang === 'ar' ? p.region.nameAr : p.region.nameEn) : '—' },
                       { label: tr('خط السير', 'Route'), value: p.route ? (lang === 'ar' ? p.route.nameAr : p.route.nameEn) : '—' },
                       { label: tr('المندوب', 'Representative'), value: p.representative?.nameAr ?? '—' },
+                      {
+                        label: tr('الموقع', 'Location'),
+                        value:
+                          typeof p.latitude === 'number' && typeof p.longitude === 'number' ? (
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {tr('فتح على خرائط جوجل', 'Open in Google Maps')}
+                              {p.locationSetAt ? <span className="muted"> · <DateText value={p.locationSetAt} /></span> : null}
+                            </a>
+                          ) : (
+                            <span className="muted">{tr('لم يُسجَّل بعد (يسجله المندوب من الموبايل)', 'Not recorded yet (the representative records it on the phone)')}</span>
+                          ),
+                      },
                     ]
                   : []),
               ]}

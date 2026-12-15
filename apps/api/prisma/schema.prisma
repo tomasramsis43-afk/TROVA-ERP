@@ -506,6 +506,11 @@ model Customer {
   /// Order of the customer within the route's visit plan (1 = first stop).
   routeSequence    Int?
 
+  /// Where the customer is (WGS84), recorded on site by a representative or entered by the office.
+  latitude      Float?
+  longitude     Float?
+  locationSetAt DateTime?
+
   tickets    CrmTicket[]
   leads      CrmLead[]
   activities CrmActivity[]

@@ -43,7 +43,7 @@ export class SnapshotService {
           ...(planCustomerIds.length ? [{ id: { in: planCustomerIds } }] : []),
         ],
       },
-      select: { id: true, code: true, nameAr: true, nameEn: true, phone: true, address: true, creditLimit: true, routeId: true, routeSequence: true },
+      select: { id: true, code: true, nameAr: true, nameEn: true, phone: true, address: true, creditLimit: true, routeId: true, routeSequence: true, latitude: true, longitude: true },
       orderBy: [{ routeSequence: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
     });
     const ids = customers.map((c) => c.id);

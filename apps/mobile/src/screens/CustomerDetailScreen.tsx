@@ -1,9 +1,12 @@
+import * as Crypto from 'expo-crypto';
+import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getCustomerPhoto } from './PhotoCaptureScreen';
-import { Customer, local, receiptsAll, store } from '../db/database';
+import { Customer, enqueue, local, receiptsAll, store } from '../db/database';
+import { Coords, customerPoint, isValidCoords, mapsAddressUrl, mapsUrl, pendingLocations, roundCoords } from '../core/location';
 import { CustomerPrice, Product } from '../core/cart';
 import { get } from '../api/client';
 import { pendingNewCustomers } from '../core/fieldOps';
@@ -45,6 +48,8 @@ export function CustomerDetailScreen({
   const [savingNotes, setSavingNotes] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [contracts, setContracts] = useState<ContractView[]>([]);
+  const [pinned, setPinned] = useState<Coords | null>(null);
+  const [pinning, setPinning] = useState(false);
   const [localFacts, setLocalFacts] = useState<{
     prices: { product: Product; price: string }[];
     lastInvoice: string | null;
@@ -121,6 +126,53 @@ export function CustomerDetailScreen({
     return () => { cancelled = true; };
   }, [customerId]);
 
+  useEffect(() => {
+    if (!customer) return;
+    void store.loadOutbox().then((ob) => setPinned(customerPoint(customer, pendingLocations(ob))));
+  }, [customer]);
+
+  /** Reads the GPS and queues it; the server keeps the latest pin, so a new representative can fix a stale one. */
+  async function recordLocation(replace = false): Promise<void> {
+    if (!customer || pinning) return;
+    if (pinned && !replace) {
+      Alert.alert(t('pinReplaceTitle'), t('pinReplaceBody'), [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('pinReplace'), onPress: () => void recordLocation(true) },
+      ]);
+      return;
+    }
+    setPinning(true);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') { Alert.alert(t('pinDenied')); return; }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const here = roundCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      if (!isValidCoords(here.latitude, here.longitude)) { Alert.alert(t('pinFailed')); return; }
+      const metres = pos.coords.accuracy ?? 0;
+      if (metres > 100) {
+        const keep = await new Promise<boolean>((resolve) => Alert.alert(
+          t('pinWeak'), t('pinWeakBody').replace('{m}', String(Math.round(metres))),
+          [
+            { text: t('pinRetry'), style: 'cancel', onPress: () => resolve(false) },
+            { text: t('pinKeep'), onPress: () => resolve(true) },
+          ],
+          { cancelable: false },
+        ));
+        if (!keep) return;
+      }
+      await enqueue({
+        opId: Crypto.randomUUID(), type: 'CUSTOMER_LOCATION', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0,
+        payload: { customerId: customer.id, latitude: here.latitude, longitude: here.longitude },
+      });
+      setPinned(here);
+      Alert.alert(t('pinSaved'));
+    } catch {
+      Alert.alert(t('pinFailed'));
+    } finally {
+      setPinning(false);
+    }
+  }
+
   const name = customer ? pick(customer.nameAr, customer.nameEn) : customerId;
   const status = customer ? customerStatus(customer as CustomerLike) : null;
 
@@ -192,10 +244,21 @@ export function CustomerDetailScreen({
             <Text style={st.actionText}>{t('whatsapp')}</Text>
           </Pressable>
         ) : null}
-        {customer?.address ? (
-          <Pressable style={st.action} onPress={() => void openLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customer.address ?? '')}`)} accessibilityRole="button">
+        {pinned || customer?.address ? (
+          <Pressable
+            style={st.action}
+            onPress={() => void openLink(pinned ? mapsUrl(pinned) : mapsAddressUrl(customer?.address ?? ''))}
+            accessibilityRole="button"
+            accessibilityLabel={t('pinOpen')}
+          >
             <Ionicons name="map-outline" size={18} color={c.primary} />
-            <Text style={st.actionText}>{t('map')}</Text>
+            <Text style={st.actionText}>{pinned ? t('pinOpen') : t('map')}</Text>
+          </Pressable>
+        ) : null}
+        {customer && !pending ? (
+          <Pressable style={[st.action, pinning ? { opacity: 0.6 } : null]} disabled={pinning} onPress={() => void recordLocation()} accessibilityRole="button" accessibilityLabel={t('pinSave')}>
+            {pinning ? <ActivityIndicator size="small" color={c.primary} /> : <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={18} color={c.primary} />}
+            <Text style={st.actionText}>{pinning ? t('pinSaving') : t('pinSave')}</Text>
           </Pressable>
         ) : null}
       </View>

@@ -53,3 +53,5 @@ This file lists limitations that still need validation or implementation. The ma
 - A passing typecheck or build does not replace browser testing, physical-device testing, security review, or financial reconciliation tests.
 
 Update this document only when a limitation is verified as resolved or a new limitation is reproduced. Record the check and date in [CURRENT_STATUS.md](CURRENT_STATUS.md); do not keep separate, conflicting status summaries.
+
+- **Customer location:** the phone records the point where the technician stands (GPS) and the office can type coordinates; there is no map picker on the web and the web form cannot clear a saved location. A customer created offline gets a location only after its first sync. The latest recording wins; the audit log keeps who set it.

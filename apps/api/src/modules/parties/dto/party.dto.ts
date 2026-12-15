@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const MONEY = /^\d{1,16}(\.\d{1,2})?$/;
 
@@ -34,6 +34,12 @@ export class CreateCustomerDto extends PartyBase {
 
   @IsOptional() @IsUUID()
   representativeId?: string;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  latitude?: number | null;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  longitude?: number | null;
 }
 
 export class UpdateCustomerDto extends PartyBase {
@@ -57,6 +63,12 @@ export class UpdateCustomerDto extends PartyBase {
 
   @IsOptional() @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  latitude?: number | null;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  longitude?: number | null;
 }
 
 export class CreateSupplierDto extends PartyBase {

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { isReferencedError } from '../../common/utils/delete-guard';
 import { PageParams } from '../../common/utils/pagination';
@@ -55,9 +55,27 @@ export class PartiesService {
     return { ...c, balance: (await this.ledger.balance('CUSTOMER', id)).toFixed(2) };
   }
 
+  /** A location is a pair: both coordinates or neither (null clears it). Stamps when it was set. */
+  private withLocation<T extends { latitude?: number | null; longitude?: number | null }>(dto: T) {
+    const hasLat = dto.latitude !== undefined;
+    const hasLng = dto.longitude !== undefined;
+    if (!hasLat && !hasLng) return dto;
+    if (hasLat !== hasLng || (dto.latitude === null) !== (dto.longitude === null)) {
+      throw new BadRequestException('Latitude and longitude must be set together');
+    }
+    return { ...dto, locationSetAt: dto.latitude === null ? null : new Date() };
+  }
+
+  /** Records where a customer is. Used by the field app; the audit trail keeps who set it. */
+  async setCustomerLocation(id: string, latitude: number, longitude: number, actorId: string) {
+    const c = await this.prisma.customer.update({ where: { id }, data: { latitude, longitude, locationSetAt: new Date() } });
+    await this.audit.record({ userId: actorId, action: 'UPDATE', entity: 'Customer', entityId: id, newData: { latitude, longitude } });
+    return c;
+  }
+
   async createCustomer(dto: CreateCustomerDto, actorId: string) {
     await this.assertUniqueCode('customer', dto.code);
-    const c = await this.prisma.customer.create({ data: dto });
+    const c = await this.prisma.customer.create({ data: this.withLocation(dto) });
     await this.audit.record({ userId: actorId, action: 'CREATE', entity: 'Customer', entityId: c.id, newData: { code: c.code } });
     return c;
   }
@@ -65,7 +83,7 @@ export class PartiesService {
   async updateCustomer(id: string, dto: UpdateCustomerDto, actorId: string) {
     const existing = await this.prisma.customer.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Customer not found');
-    const c = await this.prisma.customer.update({ where: { id }, data: dto });
+    const c = await this.prisma.customer.update({ where: { id }, data: this.withLocation(dto) });
     await this.audit.record({
       userId: actorId,
       action: 'UPDATE',

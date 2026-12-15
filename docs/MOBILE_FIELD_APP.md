@@ -100,3 +100,7 @@ Local pending operations are reported separately from figures derived from saved
 `npm run typecheck --workspace @erp/mobile`, `npm test --workspace @erp/mobile` (105 tests) and
 `npx expo export --platform android` pass on the audit commit. No physical-device run has been performed;
 real-device verification is still required before field use.
+
+## Customer location on the map
+
+The customer file has a pin button that reads the phone's GPS and queues a `CUSTOMER_LOCATION` operation (offline-safe, idempotent). The server accepts it only for customers the technician serves (same rule as filters) and keeps the latest point with the time it was set; the snapshot returns `latitude`/`longitude` so the next technician sees it. The map button opens Google Maps at the saved point, or searches the written address when no point exists. Weak GPS accuracy (over 100 m) asks before recording. Needs the location permission (added through the `expo-location` config plugin), so it ships with a new APK.

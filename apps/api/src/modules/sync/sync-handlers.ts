@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsInt, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsInt, IsNumber, Max, Min, ValidateNested } from 'class-validator';
 import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, validate } from 'class-validator';
 import { AuthUser } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../database/prisma.service';
@@ -125,6 +125,17 @@ class NewCustomerPayload {
 
   @IsOptional() @IsString() @MaxLength(300)
   address?: string;
+}
+
+class CustomerLocationPayload {
+  @IsUUID()
+  customerId!: string;
+
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  latitude!: number;
+
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  longitude!: number;
 }
 
 class StocktakePayload {
@@ -262,6 +273,16 @@ export class SyncHandlers {
           user.id,
         );
         return p.filterId;
+      }
+      case SyncOpType.CUSTOMER_LOCATION: {
+        // Any technician who serves the customer may (re)record where it is: a new representative taking over fixes a stale pin.
+        const p = await parse(CustomerLocationPayload, payload);
+        const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
+        if (!(await this.prisma.customer.count({ where: { AND: [{ id: p.customerId }, served] } }))) {
+          throw new BadRequestException('You do not serve this customer');
+        }
+        await this.parties.setCustomerLocation(p.customerId, p.latitude, p.longitude, user.id);
+        return p.customerId;
       }
       case SyncOpType.CUSTOMER: {
         // The code is derived from the operation id, so a replay finds the customer it already created instead of failing.
