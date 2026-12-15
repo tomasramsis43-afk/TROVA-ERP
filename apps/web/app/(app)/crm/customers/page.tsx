@@ -4,6 +4,7 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { useApp } from '@/components/Providers';
 import { Button, Card, CardHead, DataTable, DateText, DetailGrid, EmptyState, ErrorNote, Field, Loading, Money, PageHeader } from '@/components/ui';
+import { CustomerVisitReport } from '@/components/visit-plans/CustomerVisitReport';
 import { ActivityForm } from '@/components/crm/ActivityForm';
 import { ACTIVITY_TYPES, CustomerPicker, CustomerRef, PRIORITIES, TICKET_STATUSES, Tag, label } from '@/components/crm/shared';
 import { can, useApi, useMe, useUrlParam } from '@/lib/hooks';
@@ -16,14 +17,6 @@ interface Profile {
   tickets: { id: string; number: number; subject: string; priority: string; status: string; createdAt: string }[];
   activities: { id: string; type: string; subject: string; outcome: string | null; dueAt: string; doneAt: string | null; assigneeName: string | null }[];
 }
-
-const VISIT_OUTCOMES: Record<string, [string, string]> = {
-  SALE: ['تم البيع', 'Sale'],
-  COLLECTION: ['تم التحصيل', 'Collection'],
-  NO_ORDER: ['بدون طلب', 'No order'],
-  SHOP_CLOSED: ['المحل مغلق', 'Shop closed'],
-  NOT_REACHED: ['لم يتم الوصول', 'Not reached'],
-};
 
 export default function CustomerProfilePage() {
   const { tr } = useApp();
@@ -124,19 +117,10 @@ function Profile({ id }: { id: string }) {
       ) : null}
 
       {data.visits ? (
-        <Card style={{ marginTop: 16 }}>
-          <CardHead title={tr('زيارات المناديب', 'Rep visits')} />
-          <DataTable
-            rows={data.visits}
-            rowKey={(r) => r.id}
-            empty={<EmptyState title={tr('لا توجد زيارات', 'No visits')} />}
-            columns={[
-              { key: 'date', header: tr('التاريخ', 'Date'), render: (r) => <DateText value={r.visitDate} /> },
-              { key: 'outcome', header: tr('النتيجة', 'Outcome'), render: (r) => label(VISIT_OUTCOMES, r.outcome, tr) },
-              { key: 'note', header: tr('ملاحظة', 'Note'), render: (r) => r.note ?? '—' },
-            ]}
-          />
-        </Card>
+        <section style={{ marginTop: 16 }}>
+          <CardHead title={tr('تقرير زيارات العميل', 'Customer visit report')} sub={tr('الزيارات التي تمت والمخططة والفائتة', 'Done, planned and missed visits')} />
+          <CustomerVisitReport customerId={id} />
+        </section>
       ) : null}
       {adding ? <ActivityForm link={{ customerId: id }} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); reload(); }} /> : null}
     </>

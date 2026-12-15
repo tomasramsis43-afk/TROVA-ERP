@@ -64,3 +64,19 @@ export class VisitPlanQueryDto {
   @IsOptional() @IsEnum(VisitPlanStatusDto)
   status?: VisitPlanStatusDto;
 }
+
+export class CustomerVisitReportQueryDto {
+  @IsOptional() @IsDateString()
+  from?: string;
+
+  @IsOptional() @IsDateString()
+  to?: string;
+
+  /** Export only: xlsx (default) or pdf. */
+  @IsOptional() @IsEnum(['xlsx', 'pdf'])
+  format?: 'xlsx' | 'pdf';
+
+  /** Export only: ar (default) or en. */
+  @IsOptional() @IsEnum(['ar', 'en'])
+  lang?: 'ar' | 'en';
+}

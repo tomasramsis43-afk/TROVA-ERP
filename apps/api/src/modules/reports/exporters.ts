@@ -24,7 +24,9 @@ const FONT_BOLD = path.join(__dirname, '..', '..', '..', 'assets', 'fonts', 'Cai
 export async function renderXlsx(table: Table, lang: Lang): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'ERP';
-  const ws = wb.addWorksheet(table.title.slice(0, 31), { views: [{ rightToLeft: lang === 'ar', state: 'frozen', ySplit: 3 }] });
+  // Excel refuses * ? : \ / [ ] in sheet names and caps them at 31 characters.
+  const sheetName = table.title.replace(/[*?:\\/[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Sheet1';
+  const ws = wb.addWorksheet(sheetName, { views: [{ rightToLeft: lang === 'ar', state: 'frozen', ySplit: 3 }] });
   ws.columns = table.columns.map((c) => ({ key: c.key, width: c.width }));
   ws.addRow([table.title]).font = { bold: true, size: 14 };
   ws.addRow([table.subtitle ?? '']);

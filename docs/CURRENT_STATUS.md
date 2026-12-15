@@ -85,6 +85,13 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Customer visit report — 2026-12-15 (branch `feat/customer-visit-report`)
+
+- **API:** `GET /visit-plans/customer/:customerId/report?from&to` (permission `routes:view`, representative-scoped) merges logged visits with sent plan stops in the period. It returns a summary: visits done by outcome, planned stops done, missed and upcoming, the completion rate, the last visit and the next planned visit. `GET …/report/export?format=xlsx|pdf&lang=ar|en` exports the same table. The default period is the last 180 days through the next 30.
+- **Web:** the customer file's Visits tab and Customer 360 show the report: date and status filters, summary cards, rows with purpose, time window, office and representative notes, and Excel and PDF buttons.
+- **Shared fix:** `renderXlsx` now strips characters Excel refuses in sheet names (`: * ? / \ [ ]`) and caps names at 31 characters.
+- **Verified:** root typecheck and lint, web tests (16), web production build, `audit:web-api` (0 unmatched), `visit-plans` e2e 10/10 including two new report tests, and a browser check of Customer 360 on desktop and phone with no page errors.
+
 ## Visit plans, login redesign and CI fix — 2026-12-14 (branch `feat/finish-trova`)
 
 - **Visit plans (customer service → representative):** new model `VisitPlan`/`VisitPlanItem` (migration `0047_visit_plans`), permission resource `visit_plans` (customer service and sales manager: view/create/update/cancel; representative: view own sent plans), API module `visit-plans` (`GET/POST /visit-plans`, `GET/PUT /visit-plans/:id`, `POST /visit-plans/:id/send`, `POST /visit-plans/:id/cancel`, `GET /visit-plans/representatives`). `GET /sync/pull` now returns `todayPlan` and adds the plan's customers to the phone's list. Web page `/visit-plans`; the mobile Today screen shows the plan with per-stop progress. A stop is done when a `RouteVisit` exists for the same representative, customer and day.

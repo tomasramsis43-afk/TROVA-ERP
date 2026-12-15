@@ -1160,3 +1160,4 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .plan-stop { flex-wrap: wrap; }
   .plan-stop-fields { grid-template-columns: 1fr; }
 }
+.visit-report-actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }

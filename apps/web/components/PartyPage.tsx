@@ -7,7 +7,7 @@ import { Badge, Card, DataTable, DateText, DetailGrid, ErrorNote, Loading, Money
 import { useApi, useOptions, useUrlParam } from '@/lib/hooks';
 import { formatMoney } from '@/lib/format';
 import { Icon } from './Icon';
-import { VisitsTab } from './VisitsTab';
+import { CustomerVisitReport } from './visit-plans/CustomerVisitReport';
 import { CompanyProfile, printReportDocument } from './PrintTemplates';
 
 type Kind = 'customers' | 'suppliers';
@@ -353,7 +353,7 @@ function PartyDetail({ kind, party }: { kind: Kind; party: Party }) {
         </div>
       ) : null}
 
-      {tab === 'visits' && kind === 'customers' ? <VisitsTab customerId={party.id} /> : null}
+      {tab === 'visits' && kind === 'customers' ? <CustomerVisitReport customerId={party.id} /> : null}
     </div>
   );
 }

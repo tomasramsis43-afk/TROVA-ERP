@@ -145,4 +145,40 @@ d('visit plans: customer service -> representative (requires seeded PostgreSQL)'
     const fresh = (await post('/visit-plans', { planDate: today, representativeId: repId, items: [{ customerId: customers[0] }] }, csToken).expect(201)).body;
     expect(fresh.status).toBe('DRAFT');
   });
+
+  it('the customer visit report merges logged visits with planned stops and summarises them', async () => {
+    const tomorrow = iso(1);
+    const plan = (await post('/visit-plans', { planDate: tomorrow, representativeId: repId, items: [{ customerId: customers[2], purpose: 'MAINTENANCE', timeWindow: '10-12', note: 'تغيير المرحلة 1' }] }, csToken).expect(201)).body;
+    await post(`/visit-plans/${plan.id}/send`, {}, csToken).expect(201);
+
+    const report = (await get(`/visit-plans/customer/${customers[2]}/report`, csToken).expect(200)).body;
+    expect(report.customer.id).toBe(customers[2]);
+    expect(report.summary.visits).toBe(1);
+    expect(report.summary.byOutcome).toEqual({ SALE: 1 });
+    expect(report.summary.upcoming).toBe(1);
+    expect(report.summary.lastVisit.outcome).toBe('SALE');
+    expect(report.summary.nextPlanned).toMatchObject({ date: tomorrow, purpose: 'MAINTENANCE', timeWindow: '10-12' });
+    expect(report.rows.map((r: { date: string; status: string }) => [r.date, r.status])).toEqual([[tomorrow, 'PENDING'], [today, 'VISITED']]);
+    expect(report.rows[0].officeNote).toBe('تغيير المرحلة 1');
+    expect(report.rows[1].visitNote).toBe('تم التركيب');
+
+    const narrow = (await get(`/visit-plans/customer/${customers[2]}/report?from=${tomorrow}&to=${tomorrow}`, csToken).expect(200)).body;
+    expect(narrow.rows).toHaveLength(1);
+    expect(narrow.summary.visits).toBe(0);
+  });
+
+  it('exports the customer report and scopes it for representatives', async () => {
+    const xlsx = await get(`/visit-plans/customer/${customers[2]}/report/export?format=xlsx&lang=ar`, csToken).expect(200);
+    expect(xlsx.headers['content-type']).toContain('spreadsheetml');
+    const pdf = await get(`/visit-plans/customer/${customers[2]}/report/export?format=pdf&lang=en`, csToken).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    await get(`/visit-plans/customer/${customers[2]}/report/export?format=doc`, csToken).expect(400);
+
+    expect((await get(`/visit-plans/customer/${customers[2]}/report`, repToken).expect(200)).body.rows.length).toBe(2);
+    const other = (await get(`/visit-plans/customer/${customers[2]}/report`, otherRepToken).expect(200)).body;
+    expect(other.rows).toHaveLength(0);
+    expect(other.summary.nextPlanned).toBeNull();
+    await get(`/visit-plans/customer/${customers[2]}/report`, keeperToken).expect(403);
+    await get('/visit-plans/customer/00000000-0000-4000-8000-000000000000/report', csToken).expect(404);
+  });
 });
