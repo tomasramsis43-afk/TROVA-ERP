@@ -36,7 +36,7 @@ npm run dev:api                    # API on http://localhost:3001/api/v1
 npm run dev --workspace @erp/web   # web console on http://localhost:3000
 ```
 
-The web console reads the API address from `API_URL` (default `http://localhost:3001/api/v1`). The mobile app connects to the TROVA API by default. You can change the server address on its login screen.
+The web console reads the API address from `API_URL` (default `http://localhost:3001/api/v1`). The mobile app always uses the API address built into `apps/mobile/app.json` (`extra.apiUrl`); there is no server field on its login screen. To point a build at another API, change `extra.apiUrl` and rebuild.
 
 ## Checks
 

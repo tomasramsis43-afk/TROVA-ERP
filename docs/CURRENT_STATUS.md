@@ -93,6 +93,12 @@ The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root
 - **CI:** jobs fail in seconds with "recent account payments have failed or your spending limit needs to be increased": a GitHub billing block, not a code failure. The critical `tar` audit finding was fixed with tar 7.5.24 plus `scripts/expo-tar-compat.cjs`.
 - **Checks run locally:** `npm run typecheck` and `npm run lint` passed; `npm test` against a fresh disposable PostgreSQL: API 551/551, mobile 146, web 16, packages 24; `prisma migrate diff --exit-code` reported no difference; `npm run audit:web-api` 0 unmatched; web production build passed. The visit-plan web flow (create, send, detail) was exercised in a browser against a local API. Not yet checked on a physical phone.
 
+## Mobile login and built-in API address — 2026-12-15 (branch `feat/mobile-glass-login`)
+
+- The mobile login has rising water particles that scatter from the user's touch and a frosted-glass form (`expo-blur`).
+- The server address field was removed. The app always uses `extra.apiUrl` from `apps/mobile/app.json` and clears an address stored by an older build.
+- Checks run: mobile typecheck and tests passed (143). The screen was not viewed in an emulator; it is checked on the preview APK.
+
 ## Maintenance rules
 
 - Update this page only after checks have actually been run; include the date, exact workflow/commands, and pass/fail outcome.
