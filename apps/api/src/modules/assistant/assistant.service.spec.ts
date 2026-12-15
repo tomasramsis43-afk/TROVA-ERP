@@ -10,7 +10,7 @@ function build(responses: Response[]) {
   const request = jest.fn();
   responses.forEach((r) => request.mockResolvedValueOnce(r));
   const accounts = { list: jest.fn().mockResolvedValue([{ code: 'CB1', kind: 'CASHBOX', nameAr: 'خزينة', nameEn: 'Cash', balance: '100.50' }, { code: 'BK1', kind: 'BANK', nameAr: 'بنك', nameEn: 'Bank', balance: '49.50' }]) };
-  const svc = new AssistantService({ request } as any, accounts as any, {} as any, {} as any, {} as any, {} as any);
+  const svc = new AssistantService({ request } as any, accounts as any, {} as any, {} as any, {} as any, {} as any, {} as any);
   return { svc, request, accounts };
 }
 
@@ -53,6 +53,13 @@ describe('AssistantService', () => {
     await svc.chat([{ role: 'user', content: 'cash?' }], user([]));
     expect(accounts.list).not.toHaveBeenCalled();
     expect(JSON.stringify(JSON.parse(request.mock.calls[1][2].body).contents)).toContain('not available');
+  });
+
+  it('tells the admin why Google rejected a key, without echoing the key', async () => {
+    const bad = { ok: false, status: 400, json: async () => ({ error: { status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.' } }) } as unknown as Response;
+    const { svc } = build([bad]);
+    await expect(svc.chat([{ role: 'user', content: 'hi' }], user([]))).rejects.toThrow(/API key not valid/);
+    await expect(build([bad]).svc.chat([{ role: 'user', content: 'hi' }], user([]))).rejects.not.toThrow(/test-key/);
   });
 
   it('turns a quota error into a clear unavailable response', async () => {
