@@ -28,7 +28,10 @@ const NAV: NavGroup[] = [
   {
     ar: 'الرئيسية',
     en: 'Overview',
-    items: [{ href: '/dashboard', ar: 'لوحة التحكم', en: 'Dashboard', icon: 'dashboard', perm: 'reports:view' }],
+    items: [
+      { href: '/dashboard', ar: 'لوحة التحكم', en: 'Dashboard', icon: 'dashboard', perm: 'reports:view' },
+      { href: '/assistant', ar: 'المساعد الذكي', en: 'AI assistant', icon: 'chart' },
+    ],
   },
   {
     ar: 'المبيعات',

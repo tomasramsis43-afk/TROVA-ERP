@@ -14,6 +14,6 @@ import { StorageModule } from './storage/storage.module';
   controllers: [InventoryController, GoodsDocumentsController],
   providers: [InventoryService, StockService, StockCountsService, GoodsDocumentsService],
   // Sales, purchases and representatives move stock exclusively through StockService.
-  exports: [StockService, StockCountsService],
+  exports: [StockService, StockCountsService, InventoryService],
 })
 export class InventoryModule {}

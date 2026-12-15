@@ -57,3 +57,4 @@ This file lists limitations that still need validation or implementation. The ma
 Update this document only when a limitation is verified as resolved or a new limitation is reproduced. Record the check and date in [CURRENT_STATUS.md](CURRENT_STATUS.md); do not keep separate, conflicting status summaries.
 
 - **Customer location:** the phone records the point where the technician stands (GPS) and the office can type coordinates; there is no map picker on the web and the web form cannot clear a saved location. A customer added on the phone can carry its location from the start. The latest recording wins; the audit log keeps who set it.
+- The in-app assistant (`/assistant`) uses the Google Gemini free tier (`GEMINI_API_KEY`). Its quota is limited and Google may process the questions and the data returned by its read-only tools; it only answers from data the signed-in user may already read. It cannot create or change records.
