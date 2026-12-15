@@ -98,6 +98,12 @@ The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root
   - The "customers a technician serves" rule is now one shared function used by contracts and filters.
 - **Verified:** API typecheck; `contracts-field` e2e (5 tests, with the filter snapshot and the offline change); mobile typecheck and tests (30 suites, 152 tests including the schedule model); full API suite on a fresh database (115 suites, 587 tests); root lint and typecheck; `audit:web-api` (338 routes, 0 unmatched); `expo export --platform android`. Not run on a physical device.
 
+## Push notifications — 2026-12-15 (branch `feat/push-notifications`)
+
+- **API:** `PushDevice` and `PushReminderRun` (migration `0052_push_devices`, additive); `POST /push/devices` and `POST /push/devices/remove` for any signed-in user; sends through Expo's push service and drops phones Expo reports as unregistered. Notifies on plan sent or edited, plus a once-a-day morning summary.
+- **Phone:** version 0.3.0 with `expo-notifications` and Firebase; registers after sign-in, unregisters on sign-out; a tap opens Today.
+- **Verified:** full API suite on a fresh database (118 suites, 603 tests, including the new push e2e and reminder unit tests); root typecheck and lint; `audit:web-api` (341 routes, 0 unmatched); mobile typecheck and tests (166); `expo prebuild --platform android` links Firebase. Delivery to a real phone is not tested here: it needs the new APK and the FCM key in Expo.
+
 ## Field gaps closed — 2026-12-15 (branch `feat/finish-gaps`)
 
 - **Cartridges from stock:** confirming a maintenance visit takes one cartridge per changed stage (stages linked to a product) out of the technician's van, or a warehouse the office picks, and posts COGS against inventory (migration `0051_visit_cartridge_stock`, additive). The phone refuses the visit when the van lacks a cartridge.

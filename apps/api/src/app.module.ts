@@ -39,6 +39,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 import { AiModule } from './modules/ai/ai.module';
 import { EcommerceModule } from './modules/ecommerce/ecommerce.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PortalModule } from './modules/portal/portal.module';
 import { EtaModule } from './modules/eta/eta.module';
 import { HealthController } from './modules/health/health.controller';
@@ -60,6 +61,7 @@ import { UsersModule } from './modules/users/users.module';
     AiModule,
     EcommerceModule,
     WhatsAppModule,
+    NotificationsModule,
     PortalModule,
     EtaModule,
     InventoryModule,

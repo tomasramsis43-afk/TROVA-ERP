@@ -26,7 +26,15 @@ module.exports = ({ config }) => {
 
   // Android refuses to install an APK whose versionCode is not higher than the installed one, so CI builds bump it.
   const runNumber = Number(process.env.GITHUB_RUN_NUMBER);
-  const android = { ...config.android, versionCode: Number.isInteger(runNumber) && runNumber > 0 ? runNumber : config.android?.versionCode };
+  // Firebase (push notifications): EAS builds receive google-services.json as the GOOGLE_SERVICES_JSON file variable;
+  // a local copy (ignored by git) is used otherwise. Without either, the app builds without push.
+  const fs = require('fs');
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || (fs.existsSync(`${__dirname}/google-services.json`) ? './google-services.json' : undefined);
+  const android = {
+    ...config.android,
+    versionCode: Number.isInteger(runNumber) && runNumber > 0 ? runNumber : config.android?.versionCode,
+    ...(googleServicesFile ? { googleServicesFile } : {}),
+  };
 
   return {
     ...config,

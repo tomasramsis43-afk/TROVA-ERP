@@ -14,6 +14,8 @@ import { hasSession, logout, onSessionExpired } from './src/api/client';
 import { BottomNav, NavKey } from './src/components/BottomNav';
 import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
 import { applyPublishedUpdate } from './src/core/appUpdates';
+import { onPushTapped, registerForPush, unregisterPush } from './src/core/push';
+import { pushTarget } from './src/core/pushTarget';
 import { startAutoSync } from './src/sync/syncRunner';
 import { databaseIsHealthy } from './src/db/database';
 import { Lang, getLang, setLang, t } from './src/i18n';
@@ -115,6 +117,13 @@ export default function App() {
   useEffect(() => { void applyPublishedUpdate(); }, []);
 
   useEffect(() => (signedIn ? startAutoSync(bump) : undefined), [signedIn, bump]);
+
+  // Push notifications: register this phone once signed in; a tapped notification opens its screen.
+  useEffect(() => { if (signedIn) void registerForPush(); }, [signedIn]);
+  useEffect(() => onPushTapped((data) => {
+    const target = pushTarget(data);
+    if (target) setTab(target);
+  }), []);
 
   useEffect(() => {
     if (!ready) return; // `signedIn` is false until the stored session has been read: do not unregister on every cold start
@@ -224,7 +233,7 @@ export default function App() {
             onSetTarget={() => setTab('targetSetup')}
             onOpenNotifications={() => setTab('notifications')}
             onToggleLanguage={toggleLanguage}
-            onLogout={async () => { await logout(); setSignedIn(false); }}
+            onLogout={async () => { await unregisterPush(); await logout(); setSignedIn(false); }}
           />
         )}
       </View>

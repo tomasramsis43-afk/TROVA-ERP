@@ -11,7 +11,8 @@ This file lists limitations that still need validation or implementation. The ma
 
 ## Visit plans
 
-- A representative sees a sent plan on the next sync; there is no push notification when the office sends or edits it.
+- Sending or editing a plan sends a push notification; the plan itself still arrives with the next sync. Notifications need the APK built with Firebase (version 0.3.0 or later), the FCM key uploaded to Expo, and the technician's permission.
+- The morning summary goes out once a day after `PUSH_REMINDER_HOUR` (default 8) business time, only to technicians with work that day.
 - "Today" is the business day in `BUSINESS_TIMEZONE` (default `Africa/Cairo`) on the server and the phone's own local date on the phone; a phone set to the wrong date or time zone sees the wrong day.
 - One plan per representative per day; a cancelled plan is replaced (not kept) when a new plan is made for the same day. The audit log keeps the history.
 

@@ -32,6 +32,7 @@ model User {
   organization  Organization? @relation(fields: [organizationId], references: [id])
   roles         UserRole[]
   refreshTokens RefreshToken[]
+  pushDevices   PushDevice[]
   auditLogs     AuditLog[]
   representative Representative?
   passwordResetTokens PasswordResetToken[]
@@ -129,6 +130,27 @@ model RolePermission {
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
+}
+
+/// A phone that receives push notifications for a user (Expo push token). Removed on sign-out or when Expo reports it gone.
+model PushDevice {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One row per business day once the morning reminders were sent, so restarts and extra instances never send them twice.
+model PushReminderRun {
+  day       DateTime @id @db.Date
+  sentCount Int      @default(0)
+  createdAt DateTime @default(now())
 }
 
 model RefreshToken {

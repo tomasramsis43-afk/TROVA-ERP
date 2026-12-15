@@ -5,6 +5,7 @@ import { assertOwnRep, repScope } from '../../common/rep-scope';
 import { PrismaService } from '../../database/prisma.service';
 import { toDate } from '../accounting/dto/journal.dto';
 import { AuditService } from '../audit/audit.service';
+import { PushService } from '../notifications/push.service';
 import { CreateVisitPlanDto, SaveVisitPlanItemsDto, VisitPlanQueryDto } from './dto/visit-plans.dto';
 
 export type StopStatus = 'VISITED' | 'PENDING' | 'MISSED';
@@ -34,6 +35,7 @@ export class VisitPlansService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly push: PushService,
   ) {}
 
   /** Lookup for the plan form: active representatives without their custody or financial data. */
@@ -118,6 +120,7 @@ export class VisitPlansService {
       });
     });
     await this.audit.record({ userId: user.id, action: 'UPDATE', entity: 'VisitPlan', entityId: plan.id, newData: { stops: dto.items.length } });
+    if (plan.status === 'SENT') await this.notifyPlan(saved.representativeId, saved.planDate, saved.items.length, true);
     return this.present(saved);
   }
 
@@ -126,7 +129,21 @@ export class VisitPlansService {
     if (plan.status === 'SENT') return this.get(id, user);
     const saved = await this.prisma.visitPlan.update({ where: { id: plan.id }, data: { status: 'SENT', sentAt: new Date(), sentById: user.id }, include: PLAN_INCLUDE });
     await this.audit.record({ userId: user.id, action: 'SEND', entity: 'VisitPlan', entityId: plan.id });
+    await this.notifyPlan(saved.representativeId, saved.planDate, saved.items.length, false);
     return this.present(saved);
+  }
+
+  /** Tells the technician's phone that a plan arrived or changed; the phone loads it on its next sync. */
+  private async notifyPlan(representativeId: string, planDate: Date, stops: number, edited: boolean) {
+    const rep = await this.prisma.representative.findUnique({ where: { id: representativeId }, select: { userId: true } });
+    if (!rep?.userId) return;
+    const day = planDate.toISOString().slice(0, 10);
+    const when = day === businessToday().toISOString().slice(0, 10) ? 'النهارده' : `يوم ${day}`;
+    await this.push.notifyUsers([rep.userId], {
+      title: edited ? 'خطة الزيارات اتعدلت' : 'خطة زيارات جديدة',
+      body: `خطة ${when}: ${stops} عميل. افتح التطبيق عشان تتحدث.`,
+      data: { target: 'today' },
+    });
   }
 
   async cancel(id: string, user: AuthUser) {

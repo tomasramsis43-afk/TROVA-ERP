@@ -2,7 +2,7 @@
   "expo": {
     "name": "TROVA ERP",
     "slug": "trova-erp",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -34,6 +34,12 @@
     "plugins": [
       "expo-sqlite",
       "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default"
+        }
+      ],
       [
         "expo-build-properties",
         {
