@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FilterView, checkChange, pendingFilterChanges, viewFilter } from '../core/filters';
+import { FilterModelOption, pendingInstalls } from '../core/contractSign';
 import { enqueue, local, store } from '../db/database';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
@@ -25,13 +26,20 @@ export function CustomerFilters({ customerId, onSaved }: { customerId: string; o
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [date, setDate] = useState(today());
   const [note, setNote] = useState('');
+  const [models, setModels] = useState<FilterModelOption[]>([]);
+  const [installing, setInstalling] = useState(false);
+  const [modelId, setModelId] = useState<string | null>(null);
+  const [installedAt, setInstalledAt] = useState(today());
+  const [serial, setSerial] = useState('');
+  const [waiting, setWaiting] = useState<{ opId: string; filterModelId: string; installedAt: string }[]>([]);
 
   const load = useCallback(async () => {
-    setViews((await loadFilterViews()).filter((v) => v.filter.customerId === customerId));
+    const [vs, ms, ob] = await Promise.all([loadFilterViews(), local.filterModels(), store.loadOutbox()]);
+    setViews(vs.filter((v) => v.filter.customerId === customerId));
+    setModels(ms);
+    setWaiting(pendingInstalls(ob).filter((p) => p.customerId === customerId));
   }, [customerId]);
   useEffect(() => { void load(); }, [load]);
-
-  if (views.length === 0) return null;
   const tone = (s: 'OVERDUE' | 'DUE_SOON' | 'OK') => (s === 'OVERDUE' ? c.danger : s === 'DUE_SOON' ? '#b7791f' : c.primary);
 
   function start(v: FilterView) {
@@ -39,6 +47,27 @@ export function CustomerFilters({ customerId, onSaved }: { customerId: string; o
     setPicked(new Set(v.dueStages.map((s) => s.stageNo)));
     setDate(today());
     setNote('');
+  }
+
+  /** A filter installed at this customer (outside a contract): its cartridge schedule starts on the installation day. */
+  async function install() {
+    if (!modelId) return Alert.alert(t('installPickModel'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(installedAt) || Number.isNaN(Date.parse(`${installedAt}T00:00:00Z`))) return Alert.alert(t('signErrBAD_DATE'));
+    if (installedAt > today()) return Alert.alert(t('installFuture'));
+    try {
+      await enqueue({
+        opId: Crypto.randomUUID(), type: 'FILTER_INSTALL', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0,
+        payload: { customerId, filterModelId: modelId, installedAt, ...(serial.trim() ? { serialNo: serial.trim().slice(0, 60) } : {}) },
+      });
+    } catch {
+      return Alert.alert(t('saveFailed'));
+    }
+    setInstalling(false);
+    setModelId(null);
+    setSerial('');
+    Alert.alert(t('installSaved'));
+    onSaved?.();
+    await load();
   }
 
   async function save(v: FilterView) {
@@ -119,6 +148,40 @@ export function CustomerFilters({ customerId, onSaved }: { customerId: string; o
           )}
         </View>
       ))}
+
+      <View style={st.card}>
+        <Text style={st.cardTitle}>{t('installTitle')}</Text>
+        {waiting.map((w) => (
+          <Text key={w.opId} style={st.pending}>
+            {t('installPending')}: {pick(models.find((m) => m.id === w.filterModelId)?.nameAr ?? '', models.find((m) => m.id === w.filterModelId)?.nameEn ?? null)} · {w.installedAt}
+          </Text>
+        ))}
+        {models.length === 0 ? (
+          <Text style={st.meta}>{t('installNoModels')}</Text>
+        ) : installing ? (
+          <View>
+            <Text style={st.label}>{t('installModel')}</Text>
+            {models.map((m) => (
+              <Pressable key={m.id} style={st.pick} onPress={() => setModelId(m.id)} accessibilityRole="radio" accessibilityState={{ selected: modelId === m.id }}>
+                <Ionicons name={modelId === m.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={modelId === m.id ? c.primary : c.sub} />
+                <Text style={st.rowTitle}>{pick(m.nameAr, m.nameEn)} · {m.stages.length}</Text>
+              </Pressable>
+            ))}
+            <Text style={st.label}>{t('installDate')}</Text>
+            <TextInput style={st.input} value={installedAt} onChangeText={setInstalledAt} placeholder="YYYY-MM-DD" placeholderTextColor={c.sub} autoCapitalize="none" maxLength={10} />
+            <Text style={st.label}>{t('installSerial')}</Text>
+            <TextInput style={st.input} value={serial} onChangeText={setSerial} placeholder={t('installSerial')} placeholderTextColor={c.sub} autoCapitalize="characters" maxLength={60} />
+            <View style={st.buttons}>
+              <Pressable style={[st.button, { flex: 1 }]} onPress={() => void install()} accessibilityRole="button"><Text style={st.buttonText}>{t('save')}</Text></Pressable>
+              <Pressable style={[st.button, st.ghost]} onPress={() => setInstalling(false)} accessibilityRole="button"><Text style={[st.buttonText, { color: c.primary }]}>{t('cancel')}</Text></Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable style={[st.button, st.ghost, { marginTop: 8 }]} onPress={() => { setInstalledAt(today()); setInstalling(true); }} accessibilityRole="button">
+            <Text style={[st.buttonText, { color: c.primary }]}>{t('installTitle')}</Text>
+          </Pressable>
+        )}
+      </View>
     </>
   );
 }

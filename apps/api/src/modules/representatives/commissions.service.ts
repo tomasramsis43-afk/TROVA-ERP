@@ -62,7 +62,15 @@ export class CommissionsService {
       where: { representativeId: repId, status: 'POSTED', ...invoiceWhen },
       include: { lines: true, customer: { select: { regionId: true } } },
     });
+    // The invoice of an installment contract earns the contract's own commission at signing (ADR 0002), never a
+    // sales commission as well, even when the technician signed it on the phone and is named on the invoice.
+    const contractInvoices = new Set(
+      invoices.length
+        ? (await tx.contract.findMany({ where: { salesInvoiceId: { in: invoices.map((i) => i.id) } }, select: { salesInvoiceId: true } })).map((c) => c.salesInvoiceId)
+        : [],
+    );
     for (const inv of invoices) {
+      if (contractInvoices.has(inv.id)) continue;
       let total = new Decimal(0);
       for (const line of inv.lines) {
         const rule = pickRule(

@@ -59,6 +59,8 @@ export const SPECIAL_PERMISSIONS = [
   'contracts:collect',
   'contracts:adjust',
   'contracts:terminate',
+  // Sign a contract from the field app: always as themselves, from their van, down payment into their custody.
+  'contracts:sign_in_field',
   // Financial workflow permissions (not plain CRUD).
   'finance:view',
   'finance:create',

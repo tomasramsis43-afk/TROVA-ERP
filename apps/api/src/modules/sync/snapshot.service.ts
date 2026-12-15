@@ -47,7 +47,7 @@ export class SnapshotService {
       orderBy: [{ routeSequence: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
     });
     const ids = customers.map((c) => c.id);
-    const [balances, prices, products, visitsToday, contracts, filters] = await Promise.all([
+    const [balances, prices, products, visitsToday, contracts, filters, filterModels] = await Promise.all([
       this.ledger.balances('CUSTOMER', ids),
       ids.length ? this.prisma.customerPrice.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, productId: true, price: true } }) : [],
       this.prisma.product.findMany({
@@ -62,6 +62,11 @@ export class SnapshotService {
       this.prisma.routeVisit.findMany({ where: { representativeId: profile.id, visitDate: todayDate }, select: { customerId: true, outcome: true } }),
       this.openContracts(ids),
       this.filters.activeUnitsFor(ids),
+      this.prisma.filterModel.findMany({
+        where: { isActive: true },
+        select: { id: true, nameAr: true, nameEn: true, stages: { select: { stageNo: true, nameAr: true, nameEn: true, intervalMonths: true }, orderBy: { stageNo: 'asc' } } },
+        orderBy: { createdAt: 'asc' },
+      }),
     ]);
     return {
       serverTime: asOf.toISOString(),
@@ -96,6 +101,8 @@ export class SnapshotService {
       contracts,
       /** Filters installed at these customers with each cartridge stage's next change, so the technician sees what to bring. */
       filters,
+      /** Filter models the technician can install or sell with a contract. */
+      filterModels,
       vanStock: profile.vehicleStock.map((s) => ({ productId: s.productId, quantity: s.quantity.toString() })),
     };
   }

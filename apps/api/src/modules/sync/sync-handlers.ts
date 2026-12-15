@@ -8,6 +8,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { StockCountsService } from '../inventory/stock-counts.service';
 import { CountLineDto } from '../inventory/dto/stock-count.dto';
 import { ContractsService } from '../contracts/contracts.service';
+import { ContractKindDto, ContractOriginDto, CreateContractDto } from '../contracts/dto/contracts.dto';
 import { FiltersService } from '../filters/filters.service';
 import { servedCustomerWhere } from '../../common/rep-scope';
 import { todayUtc } from '../visit-plans/visit-plans.service';
@@ -85,6 +86,72 @@ class FilterChangePayload {
   note?: string;
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+class ContractSignLine {
+  @IsUUID()
+  productId!: string;
+
+  @Matches(/^(?!0+(\.0+)?$)\d{1,14}(\.\d{1,4})?$/)
+  quantity!: string;
+}
+
+/** A contract signed on the phone. The price is always the customer's own price: the phone cannot change it. */
+class ContractSignPayload {
+  @IsEnum(ContractKindDto)
+  kind!: ContractKindDto;
+
+  @IsUUID()
+  customerId!: string;
+
+  @Matches(DAY)
+  contractDate!: string;
+
+  @IsInt() @Min(1) @Max(120)
+  months!: number;
+
+  @IsOptional() @Matches(DAY)
+  firstDueDate?: string;
+
+  @IsOptional() @Matches(/^\d{1,16}(\.\d{1,2})?$/)
+  downPayment?: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  note?: string;
+
+  // DEVICE_SALE
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20)
+  @ValidateNested({ each: true }) @Type(() => ContractSignLine)
+  lines?: ContractSignLine[];
+
+  @IsOptional() @IsUUID()
+  installFilterModelId?: string;
+
+  // MAINTENANCE
+  @IsOptional() @Matches(/^(?!0+(\.0+)?$)\d{1,16}(\.\d{1,2})?$/)
+  totalValue?: string;
+
+  @IsOptional() @IsUUID()
+  customerFilterId?: string;
+}
+
+class FilterInstallPayload {
+  @IsUUID()
+  customerId!: string;
+
+  @IsUUID()
+  filterModelId!: string;
+
+  @Matches(DAY)
+  installedAt!: string;
+
+  @IsOptional() @IsString() @MaxLength(60)
+  serialNo?: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  note?: string;
+}
+
 class ExpensePayload {
   @IsEnum(ExpenseCategoryDto)
   category!: ExpenseCategoryDto;
@@ -125,6 +192,13 @@ class NewCustomerPayload {
 
   @IsOptional() @IsString() @MaxLength(300)
   address?: string;
+
+  /** Where the technician stood when adding the customer; both or neither. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  latitude?: number;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  longitude?: number;
 }
 
 class CustomerLocationPayload {
@@ -178,6 +252,14 @@ export class SyncHandlers {
     private readonly contracts: ContractsService,
     private readonly filters: FiltersService,
   ) {}
+
+  /** Field operations on a customer are allowed only for customers the technician serves (assigned, on route, or on today's plan). */
+  private async assertServes(rep: RepContext, customerId: string): Promise<void> {
+    const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
+    if (!(await this.prisma.customer.count({ where: { AND: [{ id: customerId }, served] } }))) {
+      throw new BadRequestException('You do not serve this customer');
+    }
+  }
 
   async run(type: SyncOpType, opId: string, payload: Record<string, unknown>, rep: RepContext, user: AuthUser): Promise<string> {
     const key = `sync:${opId}`;
@@ -274,13 +356,47 @@ export class SyncHandlers {
         );
         return p.filterId;
       }
+      case SyncOpType.CONTRACT_SIGN: {
+        // Always the technician's own contract: their van supplies the device, their custody takes the down payment,
+        // and the commission rate is the company default. The operation id is the contract's idempotency key.
+        const p = await parse(ContractSignPayload, payload);
+        await this.assertServes(rep, p.customerId);
+        if (p.contractDate > todayUtc().toISOString().slice(0, 10)) throw new BadRequestException('A contract cannot be dated in the future');
+        const down = Number(p.downPayment ?? '0') > 0 ? p.downPayment : undefined;
+        const dto = await parse(CreateContractDto, {
+          idempotencyKey: key,
+          kind: p.kind,
+          customerId: p.customerId,
+          origin: ContractOriginDto.TECHNICIAN,
+          originRepresentativeId: rep.repId,
+          contractDate: p.contractDate,
+          months: p.months,
+          ...(p.firstDueDate ? { firstDueDate: p.firstDueDate } : {}),
+          ...(down ? { downPayment: down, downPaymentAccountId: rep.custodyAccountId } : {}),
+          ...(p.note?.trim() ? { note: p.note.trim() } : {}),
+          // Everything the phone sent goes through, so the contract service refuses a device sale with a maintenance value
+          // (or the reverse) instead of quietly dropping it. Only the van is added, for a device sale.
+          ...(p.kind === ContractKindDto.DEVICE_SALE ? { warehouseId: rep.vanWarehouseId } : {}),
+          ...(p.lines ? { lines: p.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) } : {}),
+          ...(p.installFilterModelId ? { installFilterModelId: p.installFilterModelId } : {}),
+          ...(p.totalValue ? { totalValue: p.totalValue } : {}),
+          ...(p.customerFilterId ? { customerFilterId: p.customerFilterId } : {}),
+        });
+        return (await this.contracts.create(dto, user)).id;
+      }
+      case SyncOpType.FILTER_INSTALL: {
+        const p = await parse(FilterInstallPayload, payload);
+        await this.assertServes(rep, p.customerId);
+        const unit = await this.filters.createUnit(
+          { customerId: p.customerId, filterModelId: p.filterModelId, installedAt: p.installedAt, serialNo: p.serialNo, note: p.note },
+          user.id,
+        );
+        return unit.id;
+      }
       case SyncOpType.CUSTOMER_LOCATION: {
         // Any technician who serves the customer may (re)record where it is: a new representative taking over fixes a stale pin.
         const p = await parse(CustomerLocationPayload, payload);
-        const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
-        if (!(await this.prisma.customer.count({ where: { AND: [{ id: p.customerId }, served] } }))) {
-          throw new BadRequestException('You do not serve this customer');
-        }
+        await this.assertServes(rep, p.customerId);
         await this.parties.setCustomerLocation(p.customerId, p.latitude, p.longitude, user.id);
         return p.customerId;
       }
@@ -291,7 +407,7 @@ export class SyncHandlers {
         const existing = await this.prisma.customer.findUnique({ where: { code }, select: { id: true } });
         if (existing) return existing.id;
         const c = await this.parties.createCustomer(
-          { code, nameAr: p.nameAr.trim(), nameEn: p.nameEn?.trim() || undefined, phone: p.phone?.trim() || undefined, address: p.address?.trim() || undefined, representativeId: rep.repId, routeId: rep.routeId ?? undefined },
+          { code, nameAr: p.nameAr.trim(), nameEn: p.nameEn?.trim() || undefined, phone: p.phone?.trim() || undefined, address: p.address?.trim() || undefined, representativeId: rep.repId, routeId: rep.routeId ?? undefined, ...(p.latitude !== undefined || p.longitude !== undefined ? { latitude: p.latitude, longitude: p.longitude } : {}) },
           user.id,
         );
         return c.id;

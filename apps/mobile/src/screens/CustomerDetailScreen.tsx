@@ -13,6 +13,7 @@ import { pendingNewCustomers } from '../core/fieldOps';
 import { pick, t } from '../i18n';
 import { CustomerLike, customerStatus, displayMoney } from '../core/fieldDay';
 import { ContractView } from '../core/contracts';
+import { PendingSigned, pendingSignedContracts } from '../core/contractSign';
 import { loadContractViews } from './ContractsScreen';
 import { CustomerFilters } from './CustomerFilters';
 import { useTheme } from './theme';
@@ -27,7 +28,7 @@ interface StatementResp {
 }
 
 export function CustomerDetailScreen({
-  customerId, onSell, onVisit, onCapturePhoto, onBack, onCollection, onContract,
+  customerId, onSell, onVisit, onCapturePhoto, onBack, onCollection, onContract, onNewContract,
 }: {
   customerId: string;
   onSell: (id: string) => void;
@@ -36,6 +37,7 @@ export function CustomerDetailScreen({
   onBack: () => void;
   onCollection: (id: string) => void;
   onContract: (contractId: string) => void;
+  onNewContract: (customerId: string) => void;
 }) {
   const { c, font } = useTheme();
   const st = React.useMemo(() => makeStyles(c, font), [c, font]);
@@ -49,6 +51,7 @@ export function CustomerDetailScreen({
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [contracts, setContracts] = useState<ContractView[]>([]);
   const [pinned, setPinned] = useState<Coords | null>(null);
+  const [signed, setSigned] = useState<PendingSigned[]>([]);
   const [pinning, setPinning] = useState(false);
   const [localFacts, setLocalFacts] = useState<{
     prices: { product: Product; price: string }[];
@@ -89,6 +92,7 @@ export function CustomerDetailScreen({
 
   useEffect(() => {
     void loadContractViews().then((vs) => setContracts(vs.filter((v) => v.contract.customerId === customerId)));
+    void store.loadOutbox().then((ob) => setSigned(pendingSignedContracts(ob).filter((p) => p.customerId === customerId)));
   }, [customerId]);
 
   useEffect(() => {
@@ -263,11 +267,18 @@ export function CustomerDetailScreen({
         ) : null}
       </View>
 
-      <CustomerFilters customerId={customerId} />
+      {!pending ? <CustomerFilters customerId={customerId} /> : null}
 
-      {contracts.length > 0 ? (
+      {!pending ? (
         <View style={st.card}>
           <Text style={st.cardTitle}>{t('contracts')}</Text>
+          {signed.map((p) => (
+            <View key={p.opId} style={st.statementRow}>
+              <Text style={[st.meta, { color: c.primary }]} numberOfLines={1}>
+                {t('signPending')} · {t(p.kind === 'DEVICE_SALE' ? 'kindDEVICE_SALE' : 'kindMAINTENANCE')} · {p.contractDate} · {p.months} {t('signMonths')}
+              </Text>
+            </View>
+          ))}
           {contracts.map((v) => (
             <Pressable key={v.contract.id} style={st.statementRow} onPress={() => onContract(v.contract.id)} accessibilityRole="button">
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -283,6 +294,10 @@ export function CustomerDetailScreen({
               </View>
             </Pressable>
           ))}
+          <Pressable style={[st.action, { marginTop: 8 }]} onPress={() => onNewContract(customerId)} accessibilityRole="button">
+            <Ionicons name="document-text-outline" size={18} color={c.primary} />
+            <Text style={st.actionText}>{t('signNew')}</Text>
+          </Pressable>
         </View>
       ) : null}
 
