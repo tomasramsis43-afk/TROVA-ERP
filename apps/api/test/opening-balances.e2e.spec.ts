@@ -65,6 +65,12 @@ d('opening balances (end to end, requires seeded PostgreSQL)', () => {
     expect(supplierStatement.body.closingBalance).toBe('250.00');
 
     const tb = await http.get('/accounting/reports/trial-balance').set(auth()).expect(200);
-    expect(tb.body.balanced).toBe(true);
+    // On failure, say how far off the ledger is and which accounts carry a balance, so a flaky run can be traced.
+    const rows = (tb.body.rows ?? []) as { code: string; closingDebit: string; closingCredit: string; openingBalance: string }[];
+    const detail = [
+      `trial balance not balanced: debit ${tb.body.totalDebit} vs credit ${tb.body.totalCredit} (diff ${(Number(tb.body.totalDebit) - Number(tb.body.totalCredit)).toFixed(2)}), asOf ${tb.body.asOf}`,
+      `accounts with a non-zero opening balance: ${rows.filter((r) => Number(r.openingBalance) !== 0).map((r) => `${r.code}=${r.openingBalance}`).join(', ') || 'none'}`,
+    ].join('\n');
+    expect({ balanced: tb.body.balanced, detail: tb.body.balanced ? '' : detail }).toEqual({ balanced: true, detail: '' });
   });
 });
