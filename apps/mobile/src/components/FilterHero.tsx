@@ -59,7 +59,6 @@ export function FilterHero({ headline, sub }: { headline: string; sub: string })
 
   return (
     <View style={styles.wrap} accessibilityRole="header">
-      <View style={styles.glow} />
       <Animated.View style={[styles.column, { height: columnHeight + 22, transform: [{ rotate }] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={styles.cap} />
         {STAGE_COLORS.map((color, i) => (
@@ -100,24 +99,8 @@ export function FilterHero({ headline, sub }: { headline: string; sub: string })
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    backgroundColor: HERO_COLORS.mid,
-    borderRadius: 22,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    overflow: 'hidden',
-    marginBottom: 18,
-  },
-  glow: {
-    position: 'absolute',
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: HERO_COLORS.deep,
-    opacity: 0.55,
-    bottom: -150,
-  },
+  // Sits directly on the login screen's water background and particles.
+  wrap: { paddingTop: 8, paddingBottom: 18, alignItems: 'center' },
   column: { width: 78, alignItems: 'center', marginBottom: 12 },
   cap: { width: 52, height: 10, borderRadius: 5, backgroundColor: '#9fb7d3', marginBottom: 4 },
   stage: { width: 78, height: STAGE_H, borderRadius: 8, marginBottom: GAP, overflow: 'hidden' },

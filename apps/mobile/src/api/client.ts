@@ -1,15 +1,14 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import { normalizeServerUrl } from '../core/serverUrl';
 import { DEFAULT_TIMEOUT_MS, WAKE_TIMEOUT_MS, NetworkError, errorMessage, fetchWithTimeout, safeJson, singleFlight } from '../core/http';
 import { ServerResult } from '../core/outbox';
 import { Snapshot, SyncApi } from '../sync/syncEngine';
 
-const EXTRA = Constants.expoConfig?.extra as { apiUrl?: string; allowHttp?: boolean } | undefined;
-/** Plain HTTP (LAN servers) is allowed only in development and preview builds; see app.config.js. */
-const ALLOW_HTTP = EXTRA?.allowHttp === true;
-const DEFAULT_BASE = EXTRA?.apiUrl ?? 'http://10.0.2.2:3001/api/v1';
-const SERVER = 'erp.server';
+const EXTRA = Constants.expoConfig?.extra as { apiUrl?: string } | undefined;
+/** The API address is fixed in the build (app.json `extra.apiUrl`); users never type it. */
+const API_BASE = EXTRA?.apiUrl ?? 'http://10.0.2.2:3001/api/v1';
+/** Key of the address older builds let users type; cleared so it can never override the built-in one. */
+const LEGACY_SERVER = 'erp.server';
 const ACCESS = 'erp.access';
 const REFRESH = 'erp.refresh';
 
@@ -30,18 +29,13 @@ export function onSessionExpired(cb: Listener): () => void {
   return () => void expiredListeners.delete(cb);
 }
 
+let legacyCleared = false;
 export async function getServerUrl(): Promise<string> {
-  const stored = await SecureStore.getItemAsync(SERVER);
-  // A plain-http address saved by an older or development build is ignored in a production build.
-  if (stored && (ALLOW_HTTP || /^https:\/\//i.test(stored))) return stored;
-  return DEFAULT_BASE;
-}
-
-/** Accepts what the user typed, validates it, stores the normalised API base URL, and returns it. */
-export async function setServerUrl(input: string): Promise<string> {
-  const url = normalizeServerUrl(input, ALLOW_HTTP);
-  await SecureStore.setItemAsync(SERVER, url);
-  return url;
+  if (!legacyCleared) {
+    legacyCleared = true;
+    await SecureStore.deleteItemAsync(LEGACY_SERVER).catch(() => undefined);
+  }
+  return API_BASE;
 }
 
 async function raw(path: string, init: RequestInit & { token?: string; timeoutMs?: number }, signal?: AbortSignal): Promise<Response> {

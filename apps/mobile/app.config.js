@@ -1,7 +1,7 @@
 /**
  * Dynamic Expo config layered on app.json.
- * Production builds (EAS profile "production") are HTTPS-only: Android cleartext traffic is disabled and the app
- * refuses http:// server addresses. Development and preview builds keep plain HTTP so a LAN server still works.
+ * Production builds (EAS profile "production") are HTTPS-only: Android cleartext traffic is disabled.
+ * Development and preview builds keep plain HTTP so a local API (app.json `extra.apiUrl`) still works.
  */
 module.exports = ({ config }) => {
   const production = process.env.EAS_BUILD_PROFILE === 'production';
@@ -33,6 +33,6 @@ module.exports = ({ config }) => {
     plugins,
     android,
     updates,
-    extra: { ...config.extra, allowHttp: !production, ...(projectId ? { eas: { projectId } } : {}) },
+    extra: { ...config.extra, ...(projectId ? { eas: { projectId } } : {}) },
   };
 };
