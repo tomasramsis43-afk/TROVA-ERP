@@ -361,7 +361,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <style>{`@media (max-width: 1000px){ .dash-grid { grid-template-columns: 1fr !important; } }`}</style>
+      <style>{`@media (max-width: 1000px){ .dash-grid { grid-template-columns: minmax(0, 1fr) !important; } }`}</style>
     </>
   );
 }
