@@ -141,11 +141,11 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
   return StyleSheet.create({
     content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28 },
     title: { color: c.text, fontSize: 22, fontFamily: font.extra, letterSpacing: -0.4, marginBottom: 14 },
-    label: { color: c.sub, fontSize: 11, fontFamily: font.bold, marginBottom: 6, marginTop: 10 },
+    label: { color: c.sub, fontSize: 12, fontFamily: font.bold, marginBottom: 6, marginTop: 10 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     cat: { width: '31%', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingVertical: 12, alignItems: 'center', gap: 6 },
     catOn: { backgroundColor: c.primaryFill, borderColor: c.primaryFill },
-    catText: { color: c.text, fontSize: 10, fontFamily: font.bold },
+    catText: { color: c.text, fontSize: 11.5, fontFamily: font.bold },
     input: { backgroundColor: c.card, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, fontSize: 15, fontFamily: font.regular },
     button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 18 },
     buttonDisabled: { opacity: 0.5 },

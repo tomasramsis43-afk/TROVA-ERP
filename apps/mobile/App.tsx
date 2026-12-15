@@ -9,13 +9,14 @@ import {
 import { useNetInfo } from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, SafeAreaView, Text, View } from 'react-native';
+import { Alert, BackHandler, SafeAreaView, Text, View } from 'react-native';
 import { hasSession, logout, onSessionExpired } from './src/api/client';
 import { BottomNav, NavKey } from './src/components/BottomNav';
 import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
 import { applyPublishedUpdate } from './src/core/appUpdates';
 import { onPushTapped, registerForPush, unregisterPush } from './src/core/push';
 import { pushTarget } from './src/core/pushTarget';
+import { backTarget } from './src/core/backNav';
 import { startAutoSync } from './src/sync/syncRunner';
 import { databaseIsHealthy } from './src/db/database';
 import { Lang, getLang, setLang, t } from './src/i18n';
@@ -120,6 +121,18 @@ export default function App() {
 
   // Push notifications: register this phone once signed in; a tapped notification opens its screen.
   useEffect(() => { if (signedIn) void registerForPush(); }, [signedIn]);
+
+  // Android back button: return to the previous screen instead of closing the app mid-sale.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!signedIn || locked) return false;
+      const next = backTarget(tab, { contract: contractBack });
+      if (!next) return false;
+      setTab(next as Tab);
+      return true;
+    });
+    return () => sub.remove();
+  }, [signedIn, locked, tab, contractBack]);
   useEffect(() => onPushTapped((data) => {
     const target = pushTarget(data);
     if (target) setTab(target);
@@ -141,9 +154,13 @@ export default function App() {
     setTab('today');
   }, [bump]);
 
+  // Opaque on Android: the system then keeps every screen below the clock and battery icons
+  // (React Native's SafeAreaView only pads on iOS, so a translucent bar hid the top of each screen).
+  const statusBar = <StatusBar style="auto" translucent={false} backgroundColor={c.bg} />;
+
   if (!ready || (!fontsLoaded && !fontError)) return null;
-  if (!signedIn) return <LoginScreen onDone={() => setSignedIn(true)} />;
-  if (locked) return <PinLockScreen onUnlock={() => setLocked(false)} />;
+  if (!signedIn) return <>{statusBar}<LoginScreen onDone={() => setSignedIn(true)} /></>;
+  if (locked) return <>{statusBar}<PinLockScreen onUnlock={() => setLocked(false)} /></>;
 
   const selectNav = (key: NavKey) => {
     if (key === 'sale') setSaleCustomer(null);
@@ -153,10 +170,10 @@ export default function App() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style="auto" />
+      {statusBar}
       {net.isConnected === false && (
         <View style={{ backgroundColor: c.danger, paddingVertical: 6, paddingHorizontal: 8 }}>
-          <Text style={{ color: '#fff', textAlign: 'center', fontSize: 12 }}>{t('offline')} — {t('offlineHint')}</Text>
+          <Text style={{ color: '#fff', textAlign: 'center', fontSize: 12.5, fontFamily: 'Cairo_600SemiBold' }}>{t('offline')} — {t('offlineHint')}</Text>
         </View>
       )}
       <View style={{ flex: 1 }}>

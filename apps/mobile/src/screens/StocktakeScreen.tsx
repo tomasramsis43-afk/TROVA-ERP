@@ -136,7 +136,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     search: { backgroundColor: c.card, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 10, margin: 16, marginBottom: 8, fontSize: 14, fontFamily: font.regular },
     card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 10, marginBottom: 8 },
     name: { color: c.text, fontSize: 14, fontFamily: font.bold },
-    meta: { color: c.sub, fontSize: 11, fontFamily: font.regular },
+    meta: { color: c.sub, fontSize: 12, fontFamily: font.regular },
     qty: { width: 90, textAlign: 'center', backgroundColor: c.bg, color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: 10, paddingVertical: 8, fontSize: 15, fontFamily: font.bold },
     empty: { alignItems: 'center', padding: 24 },
     button: { backgroundColor: c.primaryFill, borderRadius: 12, padding: 15, alignItems: 'center', margin: 16 },

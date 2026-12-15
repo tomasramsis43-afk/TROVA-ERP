@@ -91,7 +91,7 @@ export function useTheme() {
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     error: { color: c.danger, marginVertical: 6, fontFamily: font.regular, fontSize: 12 },
-    chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10, fontFamily: font.bold },
+    chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, fontSize: 11.5, fontFamily: font.bold },
     divider: { height: 1, backgroundColor: c.border, marginVertical: 10 },
   });
   return { c, s, font };

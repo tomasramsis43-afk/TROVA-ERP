@@ -100,10 +100,10 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     },
     avatar: { width: 44, height: 44, borderRadius: 15, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },
     name: { color: c.text, fontSize: 14, fontFamily: font.extra },
-    meta: { color: c.sub, fontSize: 10, fontFamily: font.regular, marginTop: 3 },
+    meta: { color: c.sub, fontSize: 11.5, fontFamily: font.regular, marginTop: 3 },
     chip: { backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-    chipText: { color: c.primary, fontSize: 9, fontFamily: font.bold },
-    section: { color: c.sub, fontSize: 11, fontFamily: font.bold, marginTop: 18, marginBottom: 8, marginHorizontal: 2 },
+    chipText: { color: c.primary, fontSize: 11, fontFamily: font.bold },
+    section: { color: c.sub, fontSize: 12, fontFamily: font.bold, marginTop: 18, marginBottom: 8, marginHorizontal: 2 },
     row: {
       flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderWidth: 1,
       borderColor: c.border, borderRadius: 12, padding: 12, marginBottom: 8,
