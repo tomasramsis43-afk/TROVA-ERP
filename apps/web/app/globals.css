@@ -252,18 +252,32 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 /* ───────────────────────────── 4) الهيكل ───────────────────────────── */
 .app { min-height: 100vh; display: block; padding: 12px; position: relative; isolation: isolate; }
 
-/* Same water backdrop as the login page, fixed behind the whole application. */
+/* Backdrop: a soft light-grey field with the login page's drifting particles (dark theme: deep navy). */
 .app-backdrop {
+  --particle-rgb: 10, 99, 209;
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .14), transparent 62%),
-    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .34), transparent 60%),
+    radial-gradient(900px 560px at 100% -5%, rgba(10, 99, 209, .10), transparent 62%),
+    radial-gradient(800px 520px at -5% 105%, rgba(95, 216, 238, .14), transparent 60%),
+    linear-gradient(165deg, #f7f8fb 0%, #eef1f6 48%, #e4e9f1 100%);
+}
+:root[data-theme='dark'] .app-backdrop {
+  --particle-rgb: 95, 216, 238;
+  background:
+    radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .12), transparent 62%),
+    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .30), transparent 60%),
     linear-gradient(170deg, #0a2a52 0%, #04152b 70%);
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .app-backdrop {
+    --particle-rgb: 95, 216, 238;
+    background:
+      radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .12), transparent 62%),
+      radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .30), transparent 60%),
+      linear-gradient(170deg, #0a2a52 0%, #04152b 70%);
+  }
+}
 .app-particles { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
-/* Headings that sit directly on the backdrop (outside cards) stay readable. */
-.page-head .page-title { color: #fff; }
-.page-head .page-sub, .app .breadcrumbs, .app .breadcrumbs a { color: #b9d3e6; }
 
 /* القائمة الكاملة: درج يُفتح عند الطلب من زر «الكل» في الشريط السفلي، على كل أحجام الشاشة */
 .sidebar {
@@ -1240,41 +1254,61 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   .contract-line .grow { flex-basis: 100%; }
 }
 
-/* ─────────────── طبقة الزجاج: أسطح شفافة مموّهة فوق الخلفية المائية ───────────────
-   اللون الرمادي المزرق والنعومة مأخوذان من برنامج المستشفى. الخلفية نفسها لم تتغيّر.
-   الحقول والقوائم المنسدلة تبقى معتمة ليظل النص مقروءًا. */
+/* ─────────────── Glass layer: frosted surfaces over the backdrop ───────────────
+   One recipe for every surface so the whole app reads as one system. Navigation panels and dialogs are
+   more opaque than content cards so text behind them never shows through. Inputs and menus stay solid. */
 :root {
-  --glass: rgba(232, 240, 250, .50);
-  --glass-strong: rgba(236, 243, 251, .66);
-  --glass-line: rgba(255, 255, 255, .55);
-  --glass-blur: blur(26px) saturate(170%);
-  --glass-shadow: 0 18px 40px -22px rgba(2, 10, 30, .65), inset 0 1px 0 rgba(255, 255, 255, .6);
+  --glass: rgba(255, 255, 255, .66);
+  --glass-strong: rgba(255, 255, 255, .90);
+  --glass-line: rgba(255, 255, 255, .85);
+  --glass-edge: rgba(16, 24, 40, .07);
+  --glass-blur: blur(22px) saturate(160%);
+  --glass-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 30px -14px rgba(16, 24, 40, .22);
+  --glass-hover: rgba(255, 255, 255, .55);
 }
 :root[data-theme='dark'] {
-  --glass: rgba(34, 46, 64, .48);
-  --glass-strong: rgba(34, 46, 64, .68);
-  --glass-line: rgba(255, 255, 255, .14);
-  --glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+  --glass: rgba(22, 32, 50, .62);
+  --glass-strong: rgba(18, 27, 44, .92);
+  --glass-line: rgba(255, 255, 255, .10);
+  --glass-edge: rgba(255, 255, 255, .06);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -16px rgba(0, 0, 0, .7);
+  --glass-hover: rgba(255, 255, 255, .06);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --glass: rgba(34, 46, 64, .48);
-    --glass-strong: rgba(34, 46, 64, .68);
-    --glass-line: rgba(255, 255, 255, .14);
-    --glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+    --glass: rgba(22, 32, 50, .62);
+    --glass-strong: rgba(18, 27, 44, .92);
+    --glass-line: rgba(255, 255, 255, .10);
+    --glass-edge: rgba(255, 255, 255, .06);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -16px rgba(0, 0, 0, .7);
+    --glass-hover: rgba(255, 255, 255, .06);
   }
 }
-.app .sidebar, .app .card, .app .kpi, .app .filter-bar, .app .dock-inner, .app .summary-cell,
-.modal, .drawer, .toast, .app .topbar {
+.app .card, .app .kpi, .app .filter-bar, .app .summary-cell, .app .topbar, .app .dock-inner {
   background: var(--glass);
-  border-color: var(--glass-line);
-  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-edge);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.modal, .drawer { background: var(--glass-strong); }
-.app .card, .app .kpi, .modal { border-radius: 22px; }
+.app .sidebar, .modal, .drawer, .toast {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  box-shadow: 0 24px 60px -20px rgba(16, 24, 40, .35), 0 0 0 1px var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.app .card, .app .kpi, .modal { border-radius: 20px; }
+/* Tables inside glass cards: transparent body, a quiet header band and soft row lines. */
+.app .card .table th { background: color-mix(in srgb, var(--card) 88%, transparent); }
+.app .card .table td { border-bottom-color: var(--glass-edge); }
+.app .card .table tbody tr:hover { background: var(--glass-hover); }
+.app .card .table tfoot td { background: color-mix(in srgb, var(--card) 60%, transparent); }
+/* Tabs and filters that sit directly on the backdrop get a glass pill so they stay legible. */
+.app .tabs { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; padding: 4px 6px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.app .tab { border-radius: 10px; }
+.app .tab.active { background: var(--primary-soft); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .app .sidebar, .app .card, .app .kpi, .app .filter-bar, .app .dock-inner, .app .summary-cell,
-  .modal, .drawer, .toast, .app .topbar { background: var(--card); }
+  .app .card, .app .kpi, .app .filter-bar, .app .summary-cell, .app .topbar, .app .dock-inner,
+  .app .sidebar, .modal, .drawer, .toast, .app .tabs { background: var(--card); }
 }
