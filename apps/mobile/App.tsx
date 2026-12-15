@@ -9,7 +9,7 @@ import {
 import { useNetInfo } from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, SafeAreaView, Text, View } from 'react-native';
+import { Alert, BackHandler, Platform, SafeAreaView, StatusBar as NativeStatusBar, Text, View } from 'react-native';
 import { hasSession, logout, onSessionExpired } from './src/api/client';
 import { BottomNav, NavKey } from './src/components/BottomNav';
 import { registerBackgroundSync, unregisterBackgroundSync } from './src/sync/backgroundSync';
@@ -154,13 +154,18 @@ export default function App() {
     setTab('today');
   }, [bump]);
 
-  // Opaque on Android: the system then keeps every screen below the clock and battery icons
-  // (React Native's SafeAreaView only pads on iOS, so a translucent bar hid the top of each screen).
-  const statusBar = <StatusBar style="auto" translucent={false} backgroundColor={c.bg} />;
+  // Android draws the app under the clock and battery icons on many phones (whatever the bar is set to), and
+  // React Native's SafeAreaView pads only on iOS. So the bar stays transparent and every screen is pushed down
+  // by the bar's own height: the same result on every Android version and phone.
+  const statusBar = <StatusBar style="auto" translucent backgroundColor="transparent" />;
+  const topInset = Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 24 : 0;
+  const below = (child: React.ReactNode) => (
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: topInset }}>{statusBar}{child}</View>
+  );
 
   if (!ready || (!fontsLoaded && !fontError)) return null;
-  if (!signedIn) return <>{statusBar}<LoginScreen onDone={() => setSignedIn(true)} /></>;
-  if (locked) return <>{statusBar}<PinLockScreen onUnlock={() => setLocked(false)} /></>;
+  if (!signedIn) return below(<LoginScreen onDone={() => setSignedIn(true)} />);
+  if (locked) return below(<PinLockScreen onUnlock={() => setLocked(false)} />);
 
   const selectNav = (key: NavKey) => {
     if (key === 'sale') setSaleCustomer(null);
@@ -169,7 +174,7 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, paddingTop: topInset }}>
       {statusBar}
       {net.isConnected === false && (
         <View style={{ backgroundColor: c.danger, paddingVertical: 6, paddingHorizontal: 8 }}>
