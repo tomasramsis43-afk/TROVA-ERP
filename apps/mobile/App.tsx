@@ -21,6 +21,7 @@ import { hasPin } from './src/core/pin';
 import { CollectionScreen } from './src/screens/CollectionScreen';
 import { ContractScreen } from './src/screens/ContractScreen';
 import { ContractsScreen } from './src/screens/ContractsScreen';
+import { NewContractScreen } from './src/screens/NewContractScreen';
 import { CartridgesScreen } from './src/screens/CartridgesScreen';
 import { CloseDayScreen } from './src/screens/CloseDayScreen';
 import { CustomerDetailScreen } from './src/screens/CustomerDetailScreen';
@@ -50,7 +51,7 @@ import { VisitScreen } from './src/screens/VisitScreen';
 import { MoreScreen, MoreTab } from './src/screens/MoreScreen';
 import { useTheme } from './src/screens/theme';
 
-type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake' | 'contracts' | 'contract' | 'cartridges';
+type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake' | 'contracts' | 'contract' | 'cartridges' | 'newContract';
 
 const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake', 'contracts', 'cartridges'];
 
@@ -200,8 +201,12 @@ export default function App() {
             onCapturePhoto={(id) => { setDetailCustomer(id); setTab('photoCapture'); }}
             onCollection={(id) => { setCollectionCustomer(id); setTab('collection'); }}
             onContract={(id) => { setContractId(id); setContractBack('customerDetail'); setTab('contract'); }}
+            onNewContract={(id) => { setDetailCustomer(id); setTab('newContract'); }}
             onBack={() => setTab('customers')}
           />
+        )}
+        {tab === 'newContract' && detailCustomer && (
+          <NewContractScreen key={detailCustomer} customerId={detailCustomer} onBack={() => setTab('customerDetail')} onSaved={bump} />
         )}
         {tab === 'repReport' && <RepReportScreen />}
         {tab === 'pinSetup' && <PinSetupScreen onDone={() => setTab('more')} />}

@@ -19,7 +19,7 @@ This file lists limitations that still need validation or implementation. The ma
 
 - Confirming a maintenance visit recognises its revenue and records the cartridge changes, but does not take the cartridges out of stock; issue them separately (van stock or a stock movement).
 - On the phone, contracts appear only for the customers the technician serves (assigned to them, on their route, or on today's plan), and only as of the last sync; a contract signed after that appears on the next sync.
-- The phone cannot yet sign a contract, install a new filter or remove one; those are done on the web. It records cartridge changes and contract collections and visits.
+- The phone signs contracts (device on installments from the technician's own van at the customer's price, or maintenance of an installed filter) and installs filters, offline. It cannot change a price, choose another warehouse or cash box, adjust or terminate a contract, or remove a filter; those stay on the web. The total shown on the phone is an estimate: the server computes the final value (VAT may apply).
 - There is no manual "defaulted" action; a contract becomes `DEFAULTED` only when it ends early with the balance kept as a debt.
 - Ending a device contract early with the device returned runs the sales return and the termination as two idempotent steps; if the second fails, repeating the request completes it without a second return.
 - Installments carry no interest or late fees.
@@ -54,4 +54,4 @@ This file lists limitations that still need validation or implementation. The ma
 
 Update this document only when a limitation is verified as resolved or a new limitation is reproduced. Record the check and date in [CURRENT_STATUS.md](CURRENT_STATUS.md); do not keep separate, conflicting status summaries.
 
-- **Customer location:** the phone records the point where the technician stands (GPS) and the office can type coordinates; there is no map picker on the web and the web form cannot clear a saved location. A customer created offline gets a location only after its first sync. The latest recording wins; the audit log keeps who set it.
+- **Customer location:** the phone records the point where the technician stands (GPS) and the office can type coordinates; there is no map picker on the web and the web form cannot clear a saved location. A customer added on the phone can carry its location from the start. The latest recording wins; the audit log keeps who set it.

@@ -29,6 +29,10 @@ export enum SyncOpType {
   FILTER_CHANGE = 'FILTER_CHANGE',
   /** The customer's place on the map, recorded by the representative standing at the door. */
   CUSTOMER_LOCATION = 'CUSTOMER_LOCATION',
+  /** A new installment contract signed at the customer (device sale from the van, or maintenance of an installed filter). */
+  CONTRACT_SIGN = 'CONTRACT_SIGN',
+  /** A filter installed at a customer, so its cartridge schedule starts. */
+  FILTER_INSTALL = 'FILTER_INSTALL',
 }
 
 export class SyncOperationDto {

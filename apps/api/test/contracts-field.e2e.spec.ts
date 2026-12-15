@@ -153,4 +153,82 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     // The office can correct it, but only as a pair.
     await http.patch(`/customers/${customerId}`).set(bearer(admin)).send({ latitude: 31.2 }).expect(400);
   });
+  it('signs a device-sale contract on the phone: from the van, down payment into custody, as the technician', async () => {
+    const s = uid();
+    const unitId = (await post('/units', { code: `U-${s}`, nameAr: 'جهاز', nameEn: 'Unit' }).expect(201)).body.id;
+    const mainId = (await post('/warehouses', { code: `W-${s}`, nameAr: 'رئيسي', nameEn: 'Main', type: 'MAIN' }).expect(201)).body.id;
+    const productId = (await post('/products', { code: `D-${s}`, nameAr: 'فلتر 7 مراحل', nameEn: 'RO 7', baseUnitId: unitId, retailPrice: '6000', wholesalePrice: '5000' }).expect(201)).body.id;
+    const supplierId = (await post('/suppliers', { code: `S-${s}`, nameAr: 'مورد' }).expect(201)).body.id;
+    await post('/purchases/invoices', { idempotencyKey: `pur-${s}`, invoiceDate: today, supplierId, warehouseId: mainId, paymentKind: 'CREDIT', lines: [{ productId, quantity: '5', unitPrice: '3000' }] }).expect(201);
+    const snap = (await get('/sync/pull', tech.token).expect(200)).body;
+    const vanId = snap.representative.vanWarehouseId as string;
+    await post('/inventory/transfers', { date: today, fromWarehouseId: mainId, toWarehouseId: vanId, lines: [{ productId, quantity: '2' }] }).expect(201);
+    const model = (snap.filterModels as { id: string; stages: unknown[] }[]).find((m) => m.stages.length === 7)!;
+    expect(model).toBeTruthy();
+
+    const before = await custody(tech.id);
+    const opId = randomUUID();
+    const payload = { kind: 'DEVICE_SALE', customerId, contractDate: today, months: 4, downPayment: '1000', lines: [{ productId, quantity: '1' }], installFilterModelId: model.id };
+    const r = await push(tech.token, 'CONTRACT_SIGN', payload, opId);
+    expect(r.status).toBe('APPLIED');
+    expect((await push(tech.token, 'CONTRACT_SIGN', payload, opId)).status).toBe('DUPLICATE');
+    const c = (await get(`/contracts/${r.resultId}`).expect(200)).body;
+    expect(c).toMatchObject({ kind: 'DEVICE_SALE', origin: 'TECHNICIAN', totalValue: '6000.00', downPayment: '1000.00', financedAmount: '5000.00' });
+    expect(c.originRepresentative?.id ?? c.originRepresentativeId).toBe(tech.id);
+    expect(c.installments).toHaveLength(4);
+    expect(await custody(tech.id)).toBeCloseTo(before + 1000, 2);
+    const van = (await get(`/inventory/balances?warehouseId=${vanId}&productId=${productId}`).expect(200)).body.items[0].quantity;
+    expect(n(van)).toBe(1);
+    // The new filter's cartridge schedule starts on the contract day, and the contract is on the phone.
+    const after = (await get('/sync/pull', tech.token).expect(200)).body;
+    expect(after.filters.some((f: { customerId: string; installedAt: string; stages: unknown[] }) => f.customerId === customerId && f.stages.length === 7)).toBe(true);
+    expect(after.contracts.some((x: { id: string }) => x.id === r.resultId)).toBe(true);
+
+    // A price, warehouse, account or other origin cannot be smuggled in; nor another technician's customer, nor a future date.
+    expect((await push(tech.token, 'CONTRACT_SIGN', { ...payload, lines: [{ productId, quantity: '1', unitPrice: '1' }] })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'CONTRACT_SIGN', { ...payload, warehouseId: mainId })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'CONTRACT_SIGN', { ...payload, origin: 'COMPANY' })).status).toBe('REJECTED');
+    expect((await push(other.token, 'CONTRACT_SIGN', payload)).status).toBe('REJECTED');
+    expect((await push(tech.token, 'CONTRACT_SIGN', { ...payload, contractDate: '2099-01-01' })).status).toBe('REJECTED');
+
+    // The contract invoice names the technician, but the day's closing pays no sales commission on it:
+    // the contract's own commission was booked at signing (10% of 6000 would be 600).
+    await post('/representatives/commission-rules', { basis: 'SALES', ratePercent: '10', representativeId: tech.id }).expect(201);
+    const cash = await custody(tech.id);
+    const closed = (await post(`/representatives/${tech.id}/close-day`, {
+      date: today, declaredCash: cash.toFixed(2), counts: [{ productId, quantity: '1' }], differenceReason: 'field contract test',
+    }, tech.token).expect(201)).body;
+    expect(Number(closed.commissionTotal)).toBeLessThan(600);
+  });
+
+  it('signs a maintenance contract on the phone for a filter the customer already has', async () => {
+    const r = await push(tech.token, 'CONTRACT_SIGN', { kind: 'MAINTENANCE', customerId, contractDate: today, months: 12, totalValue: '900', customerFilterId: filterId });
+    expect(r.status).toBe('APPLIED');
+    const c = (await get(`/contracts/${r.resultId}`).expect(200)).body;
+    expect(c).toMatchObject({ kind: 'MAINTENANCE', origin: 'TECHNICIAN', totalValue: '900.00', downPayment: '0.00' });
+    expect(c.visits.length).toBeGreaterThan(0);
+    // A maintenance contract carries no invoice lines.
+    expect((await push(tech.token, 'CONTRACT_SIGN', { kind: 'MAINTENANCE', customerId, contractDate: today, months: 12, totalValue: '900', customerFilterId: filterId, lines: [{ productId: randomUUID(), quantity: '1' }] })).status).toBe('REJECTED');
+  });
+
+  it('installs a filter at a served customer from the phone', async () => {
+    const snap = (await get('/sync/pull', tech.token).expect(200)).body;
+    const model = (snap.filterModels as { id: string; stages: unknown[] }[]).find((m) => m.stages.length === 5)!;
+    const opId = randomUUID();
+    const payload = { customerId, filterModelId: model.id, installedAt: today, serialNo: 'SN-123' };
+    const r = await push(tech.token, 'FILTER_INSTALL', payload, opId);
+    expect(r.status).toBe('APPLIED');
+    expect((await push(tech.token, 'FILTER_INSTALL', payload, opId)).status).toBe('DUPLICATE');
+    const units = (await get(`/filters/customers/${customerId}`).expect(200)).body as { id: string; serialNo: string | null }[];
+    expect(units.find((u) => u.id === r.resultId)?.serialNo).toBe('SN-123');
+    expect((await push(other.token, 'FILTER_INSTALL', payload)).status).toBe('REJECTED');
+    expect((await push(tech.token, 'FILTER_INSTALL', { ...payload, installedAt: '2099-01-01' })).status).toBe('REJECTED');
+  });
+
+  it('keeps the location of a customer added on the phone', async () => {
+    const r = await push(tech.token, 'CUSTOMER', { nameAr: 'عميل بموقع', latitude: 30.05, longitude: 31.24 });
+    expect(r.status).toBe('APPLIED');
+    expect((await get(`/customers/${r.resultId}`).expect(200)).body).toMatchObject({ latitude: 30.05, longitude: 31.24 });
+    expect((await push(tech.token, 'CUSTOMER', { nameAr: 'نصف موقع', latitude: 30.05 })).status).toBe('REJECTED');
+  });
 });

@@ -107,6 +107,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     // and they confirm the maintenance visits they do (always as themselves).
     ...crud('contracts', ['view', 'update']),
     'contracts:collect',
+    // Sign new contracts on the phone (sync only; the office REST endpoint still needs contracts:create).
+    'contracts:sign_in_field',
     ...crud('products', ['view']),
     ...crud('sales', ['view', 'create']),
     ...crud('inventory', ['view']),

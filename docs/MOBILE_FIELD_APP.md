@@ -104,3 +104,13 @@ real-device verification is still required before field use.
 ## Customer location on the map
 
 The customer file has a pin button that reads the phone's GPS and queues a `CUSTOMER_LOCATION` operation (offline-safe, idempotent). The server accepts it only for customers the technician serves (same rule as filters) and keeps the latest point with the time it was set; the snapshot returns `latitude`/`longitude` so the next technician sees it. The map button opens Google Maps at the saved point, or searches the written address when no point exists. Weak GPS accuracy (over 100 m) asks before recording. Needs the location permission (added through the `expo-location` config plugin), so it ships with a new APK.
+
+## Signing contracts and installing filters
+
+From the customer file the technician signs a new contract (`CONTRACT_SIGN`, needs `contracts:sign_in_field`):
+- **Device on installments**: items from their own van at the customer's price, optional filter model to install (its cartridge schedule starts on the contract day), months, down payment and first due date. The phone shows an estimate of the installments.
+- **Maintenance**: one of the customer's installed filters and the contract value.
+
+The server adds the van warehouse, the technician's custody box (down payment) and the technician as the originating technician; any price, warehouse, account or origin the phone sends is refused. The operation id is the contract's idempotency key, so a retry never signs twice. The contract invoice earns the contract commission only: the daily closing skips it for sales commission.
+
+`FILTER_INSTALL` records a filter installed outside a contract, for a served customer, not in the future. The snapshot carries `filterModels` for both screens. A new customer added on the phone can carry the technician's GPS position.
