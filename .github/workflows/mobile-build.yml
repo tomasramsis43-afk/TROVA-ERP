@@ -46,6 +46,9 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build the APK
         working-directory: apps/mobile/android
+        env:
+          # Same as eas.json: no Sentry auth token in CI, so skip the source-map upload (crash reports still work).
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
         run: ./gradlew assembleRelease --no-daemon
       - name: Publish APK to release
         env:
