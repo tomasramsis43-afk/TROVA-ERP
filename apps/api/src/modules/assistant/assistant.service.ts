@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { AuthUser } from '../../common/decorators/auth.decorators';
 import { ExternalHttpService } from '../../common/http/external-http.service';
+import { AnomaliesService } from '../anomalies/anomalies.service';
 import { DashboardService } from '../reports/dashboard.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PartiesService } from '../parties/parties.service';
@@ -37,8 +38,9 @@ export class AssistantService {
     dashboard: DashboardService,
     inventory: InventoryService,
     sales: SalesService,
+    anomalies: AnomaliesService,
   ) {
-    this.deps = { accounts, parties, dashboard, inventory, sales };
+    this.deps = { accounts, parties, dashboard, inventory, sales, anomalies };
   }
 
   configured(): boolean {
@@ -102,9 +104,16 @@ export class AssistantService {
     );
     const json = (await res.json().catch(() => ({}))) as any;
     if (!res.ok) {
-      this.logger.warn(`Gemini request failed with status ${res.status}: ${json?.error?.status ?? ''}`);
+      const reason = String(json?.error?.message ?? '').replace(/\s+/g, ' ').slice(0, 200);
+      this.logger.warn(`Gemini request failed with status ${res.status}: ${json?.error?.status ?? ''} ${reason}`);
       throw new ServiceUnavailableException(
-        res.status === 429 ? 'The assistant is busy right now (free quota reached). Try again in a minute.' : 'The assistant service is unavailable right now.',
+        res.status === 429
+          ? 'The assistant is busy right now (free quota reached). Try again in a minute.'
+          : res.status === 400 || res.status === 401 || res.status === 403
+            ? `Google rejected the request (check that GEMINI_API_KEY is a Google AI Studio key for the Gemini API): ${reason}`
+            : res.status === 404
+              ? `Google could not find the model "${this.model()}" (set GEMINI_MODEL): ${reason}`
+              : 'The assistant service is unavailable right now.',
       );
     }
     const content = json?.candidates?.[0]?.content;

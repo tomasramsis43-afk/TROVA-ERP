@@ -2,6 +2,7 @@ import { dec } from '@erp/accounting-engine';
 import { AuthUser, branchScope } from '../../common/decorators/auth.decorators';
 import { hasAllPermissions } from '../../common/guards/permissions.guard';
 import { parsePage } from '../../common/utils/pagination';
+import { AnomaliesService } from '../anomalies/anomalies.service';
 import { DashboardService } from '../reports/dashboard.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PartiesService } from '../parties/parties.service';
@@ -19,6 +20,7 @@ export interface AssistantDeps {
   dashboard: DashboardService;
   inventory: InventoryService;
   sales: SalesService;
+  anomalies: AnomaliesService;
 }
 
 export interface AssistantTool {
@@ -68,6 +70,21 @@ export const ASSISTANT_TOOLS: AssistantTool[] = [
         chequesDueWithin7Days: s.chequesDueWithin7Days,
         topCustomers: (s.topCustomers ?? []).slice(0, 5),
         topProducts: (s.topProducts ?? []).slice(0, 5),
+      };
+    },
+  },
+  {
+    name: 'review_mistakes',
+    description: 'Mistakes and suspicious entries found automatically: sales below cost, high discounts, representative visits without invoices, negative custody or stock, cashbox shortages, duplicates. Use for "are there any errors / what did the reps get wrong".',
+    permission: 'reports:view',
+    parameters: { type: 'OBJECT', properties: { from: { type: 'STRING', description: 'Start date YYYY-MM-DD (default 7 days ago).' }, to: { type: 'STRING', description: 'End date YYYY-MM-DD (default today).' } } },
+    async run(args, user, { anomalies }) {
+      const r = await anomalies.review(user, { from: dateStr(args.from), to: dateStr(args.to) });
+      return {
+        period: `${r.from} to ${r.to}`,
+        totals: r.totals,
+        byCategory: r.byCategory,
+        findings: r.findings.slice(0, 15).map((f) => ({ severity: f.severity, category: f.category, title: f.titleEn, detail: f.detailAr, representative: f.representative, date: f.date, amount: f.amount })),
       };
     },
   },
