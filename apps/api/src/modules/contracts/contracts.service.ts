@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma } from '@prisma/client';
 import { Decimal, dec, roundMoney } from '@erp/accounting-engine';
 import { AuthUser } from '../../common/decorators/auth.decorators';
-import { assertOwnRep, repScope } from '../../common/rep-scope';
+import { repScope } from '../../common/rep-scope';
 import { PageParams } from '../../common/utils/pagination';
 import { PrismaService } from '../../database/prisma.service';
 import { SystemAccountsService } from '../accounting/accounts/system-accounts.service';
@@ -294,15 +294,49 @@ export class ContractsService {
     return rep?.id;
   }
 
+  // ---------------------------------------------------------------- scope
+
+  /**
+   * What a restricted technician may see and act on: the contracts they brought in, and the contracts of the customers
+   * they serve (assigned to them, on their route, or on the plan the office sent them for today), the same customers
+   * their phone lists. Null when the user is not restricted.
+   */
+  private async scopeWhere(user: AuthUser): Promise<Prisma.ContractWhereInput | null> {
+    const scope = await repScope(this.prisma, user);
+    if (!scope.restricted) return null;
+    const plan = await this.prisma.visitPlan.findFirst({
+      where: { representativeId: scope.repId, planDate: todayUtc(), status: 'SENT' },
+      select: { items: { select: { customerId: true } } },
+    });
+    const planCustomerIds = plan?.items.map((i) => i.customerId) ?? [];
+    return {
+      OR: [
+        { originRepresentativeId: scope.repId },
+        { customer: { representativeId: scope.repId } },
+        ...(scope.routeId ? [{ customer: { routeId: scope.routeId } }] : []),
+        ...(planCustomerIds.length ? [{ customerId: { in: planCustomerIds } }] : []),
+      ],
+    };
+  }
+
+  private async assertInScope(user: AuthUser, contractId: string): Promise<void> {
+    const where = await this.scopeWhere(user);
+    if (!where) return;
+    if (!(await this.prisma.contract.count({ where: { AND: [{ id: contractId }, where] } }))) {
+      throw new ForbiddenException("You can only access your own customers' contracts");
+    }
+  }
+
   // ---------------------------------------------------------------- read
 
   async list(p: PageParams, f: { status?: string; kind?: string; customerId?: string; representativeId?: string }, user: AuthUser) {
-    const scope = await repScope(this.prisma, user);
+    const scoped = await this.scopeWhere(user);
     const where: Prisma.ContractWhereInput = {
+      AND: scoped ? [scoped] : [],
       ...(f.status ? { status: f.status as Prisma.EnumContractStatusFilter['equals'] } : {}),
       ...(f.kind ? { kind: f.kind as Prisma.EnumContractKindFilter['equals'] } : {}),
       ...(f.customerId ? { customerId: f.customerId } : {}),
-      ...(scope.restricted ? { originRepresentativeId: scope.repId } : f.representativeId ? { originRepresentativeId: f.representativeId } : {}),
+      ...(f.representativeId ? { originRepresentativeId: f.representativeId } : {}),
     };
     const [total, rows] = await Promise.all([
       this.prisma.contract.count({ where }),
@@ -330,21 +364,20 @@ export class ContractsService {
   async get(id: string, user: AuthUser) {
     const c = await this.prisma.contract.findUnique({ where: { id }, include: DETAIL });
     if (!c) throw new NotFoundException('Contract not found');
-    const scope = await repScope(this.prisma, user);
-    if (scope.restricted) assertOwnRep(scope, c.originRepresentativeId);
+    await this.assertInScope(user, id);
     return this.detail(c);
   }
 
   /** Installments due on or before `until` (overdue first) on active contracts, for collection follow-up. */
   async dueInstallments(until: string | undefined, user: AuthUser) {
-    const scope = await repScope(this.prisma, user);
+    const scoped = await this.scopeWhere(user);
     const today = todayUtc();
     const limit = until ? day(until) : addMonths(today, 0);
     const rows = await this.prisma.contractInstallment.findMany({
       where: {
         status: { in: ['PENDING', 'PARTIAL'] },
         dueDate: { lte: limit },
-        contract: { status: { in: ['ACTIVE', 'DEFAULTED'] }, ...(scope.restricted ? { originRepresentativeId: scope.repId } : {}) },
+        contract: { status: { in: ['ACTIVE', 'DEFAULTED'] }, ...(scoped ?? {}) },
       },
       orderBy: [{ dueDate: 'asc' }, { sequence: 'asc' }],
       take: 500,
@@ -373,11 +406,12 @@ export class ContractsService {
     };
   }
 
-  async dueVisits(until: string | undefined) {
+  async dueVisits(until: string | undefined, user: AuthUser) {
+    const scoped = await this.scopeWhere(user);
     const today = todayUtc();
     const limit = until ? day(until) : addMonths(today, 0);
     const rows = await this.prisma.contractVisit.findMany({
-      where: { status: 'PLANNED', plannedDate: { lte: limit }, contract: { status: { in: ['ACTIVE', 'COMPLETED', 'DEFAULTED'] } } },
+      where: { status: 'PLANNED', plannedDate: { lte: limit }, contract: { status: { in: ['ACTIVE', 'COMPLETED', 'DEFAULTED'] }, ...(scoped ?? {}) } },
       orderBy: [{ plannedDate: 'asc' }],
       take: 500,
       include: {
@@ -494,11 +528,11 @@ export class ContractsService {
     if (scope.restricted && dto.representativeId !== scope.repId) throw new ForbiddenException('A technician collects into their own custody');
     const prior = await this.prisma.voucher.findUnique({ where: { idempotencyKey: dto.idempotencyKey }, select: { id: true } });
     if (prior) return this.get(id, user);
+    await this.assertInScope(user, id);
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${id} FOR UPDATE`;
       const c = await tx.contract.findUnique({ where: { id }, include: { installments: true } });
       if (!c) throw new NotFoundException('Contract not found');
-      if (scope.restricted) assertOwnRep(scope, c.originRepresentativeId);
       if (c.status === 'CANCELLED') throw new BadRequestException('This contract was cancelled');
       const open = c.installments.filter((i) => i.status === 'PENDING' || i.status === 'PARTIAL');
       let allocations: { id: string; amount: Decimal }[];
@@ -614,6 +648,15 @@ export class ContractsService {
 
   /** Confirms a maintenance visit: records the cartridge changes and moves the visit's value from deferred revenue to sales. */
   async completeVisit(visitId: string, dto: CompleteVisitDto, user: AuthUser) {
+    // A technician confirms only visits on their own customers' contracts, and always as themselves.
+    const scope = await repScope(this.prisma, user);
+    if (scope.restricted) {
+      if (dto.representativeId && dto.representativeId !== scope.repId) throw new ForbiddenException('A technician confirms visits as themselves');
+      dto = { ...dto, representativeId: scope.repId };
+      const visit = await this.prisma.contractVisit.findUnique({ where: { id: visitId }, select: { contractId: true } });
+      if (!visit) throw new NotFoundException('Visit not found');
+      await this.assertInScope(user, visit.contractId);
+    }
     const contractId = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "ContractVisit" WHERE "id" = ${visitId} FOR UPDATE`;
       const v = await tx.contractVisit.findUnique({ where: { id: visitId }, include: { contract: true } });

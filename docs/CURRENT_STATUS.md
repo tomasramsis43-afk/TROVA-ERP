@@ -85,6 +85,26 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Contracts in the field app — 2026-12-15 (branch `feat/mobile-contracts`)
+
+- **Phone:**
+  - A Contracts screen (More menu) lists installments due within a week and maintenance visits due within two weeks.
+  - A contract screen, opened from that list or the customer file, collects an installment and confirms a visit.
+  - The Today screen shows a card when something is due today.
+  - Everything works offline and is sent with the next sync. See [MOBILE_FIELD_APP.md](MOBILE_FIELD_APP.md).
+- **API:**
+  - The sync snapshot carries `contracts` (additive).
+  - New sync operation types: `CONTRACT_COLLECTION` (needs `contracts:collect`) and `CONTRACT_VISIT` (needs `contracts:update`, now granted to representatives).
+  - A representative now sees the contracts of every customer they serve, not only the ones they brought in.
+  - `GET /contracts/visits/due` is scoped the same way.
+- **Verified:**
+  - API typecheck.
+  - The new `contracts-field` e2e (4 tests: snapshot, scope, offline collection once into custody, offline visit) and the full API suite on a fresh database.
+  - Mobile typecheck and tests (29 suites, 147 tests, including the new contract model).
+  - `expo export --platform android`.
+  - Root lint and `audit:web-api`.
+  - Not run on a physical device.
+
 ## Contracts and installments — 2026-12-15 (branch `feat/contracts`)
 
 - **Data:** migration `0049_contracts` adds `Contract`, `ContractInstallment`, `ContractInstallmentPayment`, `ContractVisit` and `ContractTermination`. New chart accounts: `28` deferred maintenance revenue, `63` bad debts. Details and accounting in [ADR 0002](architecture/0002-contracts-and-installments.md), section 10.

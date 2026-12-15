@@ -7,6 +7,7 @@ import { mergeProducts, productsSince } from '../core/catalogSync';
 import { Migration, migrate } from '../core/migrations';
 import { createSerialQueue } from '../core/serial';
 import { CustomerPrice, Product } from '../core/cart';
+import { FieldContract } from '../core/contracts';
 import { OutboxItem, ServerResult } from '../core/outbox';
 import { Receipt, pruneReceipts } from '../core/receipts';
 import { Snapshot, SyncStore } from '../sync/syncEngine';
@@ -150,7 +151,7 @@ export const store: SyncStore = {
         const waiting = await d.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM outbox WHERE status = 'PENDING'");
         if ((waiting?.n ?? 0) > 0) return;
         const put = (key: string, value: unknown) => d.runAsync('INSERT OR REPLACE INTO snapshot (key, value) VALUES (?, ?)', [key, JSON.stringify(value ?? null)]);
-        for (const key of ['representative', 'customers', 'customerPrices', 'vanStock', 'visitsToday', 'todayPlan', 'serverTime']) await put(key, s[key]);
+        for (const key of ['representative', 'customers', 'customerPrices', 'vanStock', 'visitsToday', 'todayPlan', 'contracts', 'serverTime']) await put(key, s[key]);
         if (s.productsMode === 'DELTA') {
           const row = await d.getFirstAsync<{ value: string }>("SELECT value FROM snapshot WHERE key = 'products'");
           const current = row ? (JSON.parse(row.value) as Product[] | null) ?? [] : [];
@@ -236,6 +237,8 @@ export const local = {
   visitsToday: () => read<VisitToday[]>('visitsToday', []),
   /** The plan the office sent for the day of the last sync (null when none; check its date before showing it). */
   todayPlan: () => read<TodayPlan | null>('todayPlan', null),
+  /** Open contracts of these customers as of the last sync (an older server or install has none). */
+  contracts: async () => (await read<FieldContract[] | null>('contracts', [])) ?? [],
   async vanStock(): Promise<Map<string, string>> {
     const rows = await read<{ productId: string; quantity: string }[]>('vanStock', []);
     return new Map(rows.map((r) => [r.productId, r.quantity]));

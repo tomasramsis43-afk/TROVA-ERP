@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ContractsModule } from '../contracts/contracts.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { PartiesModule } from '../parties/parties.module';
 import { RepresentativesModule } from '../representatives/representatives.module';
@@ -13,7 +14,7 @@ import { SyncController } from './sync.controller';
 import { SyncService } from './sync.service';
 
 @Module({
-  imports: [InventoryModule, SalesModule, TreasuryModule, PartiesModule, RepresentativesModule, RoutesModule, VehiclesModule, VisitPlansModule],
+  imports: [ContractsModule, InventoryModule, SalesModule, TreasuryModule, PartiesModule, RepresentativesModule, RoutesModule, VehiclesModule, VisitPlansModule],
   controllers: [SyncController],
   providers: [SyncService, SnapshotService, RepReportService],
 })

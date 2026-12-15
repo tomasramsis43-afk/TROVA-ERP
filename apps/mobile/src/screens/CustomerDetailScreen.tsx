@@ -9,6 +9,8 @@ import { get } from '../api/client';
 import { pendingNewCustomers } from '../core/fieldOps';
 import { pick, t } from '../i18n';
 import { CustomerLike, customerStatus, displayMoney } from '../core/fieldDay';
+import { ContractView } from '../core/contracts';
+import { loadContractViews } from './ContractsScreen';
 import { useTheme } from './theme';
 
 interface StatementRow { date: string; number: string; description: string; debit: string; credit: string; balance: string; }
@@ -21,7 +23,7 @@ interface StatementResp {
 }
 
 export function CustomerDetailScreen({
-  customerId, onSell, onVisit, onCapturePhoto, onBack, onCollection,
+  customerId, onSell, onVisit, onCapturePhoto, onBack, onCollection, onContract,
 }: {
   customerId: string;
   onSell: (id: string) => void;
@@ -29,6 +31,7 @@ export function CustomerDetailScreen({
   onCapturePhoto: (id: string) => void;
   onBack: () => void;
   onCollection: (id: string) => void;
+  onContract: (contractId: string) => void;
 }) {
   const { c, font } = useTheme();
   const st = React.useMemo(() => makeStyles(c, font), [c, font]);
@@ -40,6 +43,7 @@ export function CustomerDetailScreen({
   const [notes, setNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [contracts, setContracts] = useState<ContractView[]>([]);
   const [localFacts, setLocalFacts] = useState<{
     prices: { product: Product; price: string }[];
     lastInvoice: string | null;
@@ -75,6 +79,10 @@ export function CustomerDetailScreen({
       });
     })();
     return () => { alive = false; };
+  }, [customerId]);
+
+  useEffect(() => {
+    void loadContractViews().then((vs) => setContracts(vs.filter((v) => v.contract.customerId === customerId)));
   }, [customerId]);
 
   useEffect(() => {
@@ -190,6 +198,27 @@ export function CustomerDetailScreen({
           </Pressable>
         ) : null}
       </View>
+
+      {contracts.length > 0 ? (
+        <View style={st.card}>
+          <Text style={st.cardTitle}>{t('contracts')}</Text>
+          {contracts.map((v) => (
+            <Pressable key={v.contract.id} style={st.statementRow} onPress={() => onContract(v.contract.id)} accessibilityRole="button">
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={st.statementDate} numberOfLines={1}>{t('contractNo')} #{v.contract.number} · {t(v.contract.kind === 'DEVICE_SALE' ? 'kindDEVICE_SALE' : 'kindMAINTENANCE')}</Text>
+                <Text style={[st.meta, v.nextDue?.overdue ? { color: c.danger } : null]} numberOfLines={1}>
+                  {v.nextDue ? `${t('contractNextDue')}: ${v.nextDue.dueDate} · ${displayMoney(v.nextDue.open)}${v.nextDue.overdue ? ` · ${t('contractOverdue')}` : ''}` : ''}
+                  {v.visits.length ? `${v.nextDue ? ' · ' : ''}${t('contractVisits')}: ${v.visits.length}` : ''}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={st.money}>{displayMoney(v.owed)}</Text>
+                <Ionicons name="chevron-back" size={14} color={c.sub} />
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {photoUri ? (
         <View style={st.card}>

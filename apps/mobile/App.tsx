@@ -18,6 +18,8 @@ import { databaseIsHealthy } from './src/db/database';
 import { Lang, getLang, setLang, t } from './src/i18n';
 import { hasPin } from './src/core/pin';
 import { CollectionScreen } from './src/screens/CollectionScreen';
+import { ContractScreen } from './src/screens/ContractScreen';
+import { ContractsScreen } from './src/screens/ContractsScreen';
 import { CloseDayScreen } from './src/screens/CloseDayScreen';
 import { CustomerDetailScreen } from './src/screens/CustomerDetailScreen';
 import { CustomersScreen } from './src/screens/CustomersScreen';
@@ -46,9 +48,9 @@ import { VisitScreen } from './src/screens/VisitScreen';
 import { MoreScreen, MoreTab } from './src/screens/MoreScreen';
 import { useTheme } from './src/screens/theme';
 
-type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake';
+type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake' | 'contracts' | 'contract';
 
-const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake'];
+const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake', 'contracts'];
 
 /** Which bottom-bar item is highlighted for each screen. */
 function navFor(tab: Tab): NavKey {
@@ -75,6 +77,8 @@ export default function App() {
   const [visitCustomer, setVisitCustomer] = useState<string | null>(null);
   const [collectionCustomer, setCollectionCustomer] = useState<string | null>(null);
   const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
+  const [contractId, setContractId] = useState<string | null>(null);
+  const [contractBack, setContractBack] = useState<Tab>('contracts');
   const [version, setVersion] = useState(0); // bumped after each sync/save so screens reload local data
   const [, force] = useState(0);
 
@@ -155,6 +159,7 @@ export default function App() {
             onSetTarget={() => setTab('targetSetup')}
             onCustomers={() => setTab('customers')}
             onSync={() => setTab('sync')}
+            onContracts={() => setTab('contracts')}
           />
         )}
         {tab === 'customers' && <CustomersScreen version={version} onSell={(id) => { setSaleCustomer(id); setTab('sale'); }} onOpen={(id) => { setDetailCustomer(id); setTab('customerDetail'); }} />}
@@ -172,6 +177,8 @@ export default function App() {
         {tab === 'summary' && <DaySummaryScreen version={version} onPreview={(r) => { setPreviewReceipt(r); setTab('receiptPreview'); }} />}
         {tab === 'receiptPreview' && previewReceipt && <ReceiptPreviewScreen receipt={previewReceipt} onBack={() => setTab('summary')} />}
         {tab === 'custody' && <CustodyScreen version={version} />}
+        {tab === 'contracts' && <ContractsScreen version={version} onOpen={(id) => { setContractId(id); setContractBack('contracts'); setTab('contract'); }} />}
+        {tab === 'contract' && contractId && <ContractScreen key={contractId} contractId={contractId} onBack={() => setTab(contractBack)} onSaved={bump} />}
         {tab === 'printer' && <PrinterSettingsScreen onDone={() => setTab('more')} />}
         {tab === 'collection' && <CollectionScreen key={collectionCustomer ?? 'none'} customerId={collectionCustomer} onSaved={afterSave} />}
         {tab === 'close' && <CloseDayScreen version={version} onClosed={bump} />}
@@ -186,6 +193,7 @@ export default function App() {
             onVisit={(id) => { setVisitCustomer(id); setTab('visit'); }}
             onCapturePhoto={(id) => { setDetailCustomer(id); setTab('photoCapture'); }}
             onCollection={(id) => { setCollectionCustomer(id); setTab('collection'); }}
+            onContract={(id) => { setContractId(id); setContractBack('customerDetail'); setTab('contract'); }}
             onBack={() => setTab('customers')}
           />
         )}

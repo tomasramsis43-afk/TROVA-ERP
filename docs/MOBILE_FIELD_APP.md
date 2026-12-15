@@ -38,6 +38,21 @@ Local pending operations are reported separately from figures derived from saved
 - Collection: normalized customer picker, exact money input, note, date, receipt number, pending flag and history.
 - Return: good/damaged condition, reason note (server `note` field), local van-stock projection only for good goods.
 
+### Contracts and installments (`ContractsScreen.tsx`, `ContractScreen.tsx`, model in `src/core/contracts.ts`)
+
+- The sync snapshot carries `contracts`: the open contracts of the technician's customers, with each unpaid installment
+  and each planned maintenance visit (and the cartridges it changes).
+- **Contracts screen** (More menu): installments due within a week, maintenance visits due within two weeks (overdue
+  first), and every open contract with what is left on it. The Today screen shows a card when something is due today.
+- **Contract screen** (also from the customer file): what is left, the next installment, open installments, planned visits.
+  - *Collect installment* saves a `CONTRACT_COLLECTION` operation and a collection receipt, so it counts in the day's
+    collections and the cash expected at closing. The amount cannot exceed what is left.
+  - *Visit done* saves a `CONTRACT_VISIT` operation for today.
+  - Both work offline. Until the server accepts them, the phone deducts its own pending collections (earliest
+    installment first, as the server does) and hides visits it already confirmed.
+- On the server, the collection always goes into the technician's own custody, and the visit is always recorded as
+  theirs. Both are refused for a contract that is not one of their customers'.
+
 ### Van stock, expenses, day close (`VanStockScreen.tsx`, `ExpenseScreen.tsx`, `CloseDayScreen.tsx`)
 
 - Van stock is read-only from the snapshot, with low-stock filter and a local movement history; no local stock write.
@@ -64,6 +79,7 @@ Local pending operations are reported separately from figures derived from saved
 | Sales/collections/returns/expenses | local receipts (`receipts`), saved atomically with the outbox |
 | Pending/rejected operations | local outbox (`outbox`) |
 | Custody balance | representative profile from the snapshot |
+| Open contracts: installments and maintenance visits | `contracts` in the snapshot, minus this phone's pending contract operations |
 | Statement, aging, period report, closing preview/close | direct API calls, online only |
 
 ## Verification

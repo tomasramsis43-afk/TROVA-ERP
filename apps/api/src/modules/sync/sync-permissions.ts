@@ -8,6 +8,8 @@ import { SyncOpType } from './dto/sync.dto';
  */
 const EXTRA_PERMISSIONS: Partial<Record<SyncOpType, readonly string[]>> = {
   [SyncOpType.VISIT]: ['routes:log_visit'],
+  [SyncOpType.CONTRACT_COLLECTION]: ['contracts:collect'],
+  [SyncOpType.CONTRACT_VISIT]: ['contracts:update'],
 };
 
 /** Returns the first required permission the user lacks for this operation type, or null when allowed. */

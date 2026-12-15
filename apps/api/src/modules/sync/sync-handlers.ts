@@ -7,6 +7,7 @@ import { AuthUser } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../database/prisma.service';
 import { StockCountsService } from '../inventory/stock-counts.service';
 import { CountLineDto } from '../inventory/dto/stock-count.dto';
+import { ContractsService } from '../contracts/contracts.service';
 import { PartiesService } from '../parties/parties.service';
 import { LogVisitDto, VisitOutcomeDto } from '../routes/dto/routes.dto';
 import { RoutesService } from '../routes/routes.service';
@@ -36,6 +37,31 @@ class CollectionPayload {
 
   @IsISO8601({ strict: true })
   date!: string;
+
+  @IsOptional() @IsString() @MaxLength(300)
+  note?: string;
+}
+
+class ContractCollectionPayload {
+  @IsUUID()
+  contractId!: string;
+
+  @Matches(/^(?!0+(\.0+)?$)\d{1,14}(\.\d{1,2})?$/)
+  amount!: string;
+
+  @IsISO8601({ strict: true })
+  date!: string;
+
+  @IsOptional() @IsString() @MaxLength(300)
+  note?: string;
+}
+
+class ContractVisitPayload {
+  @IsUUID()
+  visitId!: string;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  doneAt!: string;
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;
@@ -120,6 +146,7 @@ export class SyncHandlers {
     private readonly parties: PartiesService,
     private readonly prisma: PrismaService,
     private readonly stockCounts: StockCountsService,
+    private readonly contracts: ContractsService,
   ) {}
 
   async run(type: SyncOpType, opId: string, payload: Record<string, unknown>, rep: RepContext, user: AuthUser): Promise<string> {
@@ -184,6 +211,22 @@ export class SyncHandlers {
           (await this.stockCounts.create({ warehouseId: rep.vanWarehouseId, countDate: p.date, productIds: ids, note: `${p.note ?? 'Van stocktake'} ${marker}`.slice(0, 500) }, user.id)).id;
         await this.stockCounts.setCounts(id, { lines: p.lines }, user.id);
         return id;
+      }
+      case SyncOpType.CONTRACT_COLLECTION: {
+        // Always into the technician's own custody; the contract service checks the contract is one of their customers'.
+        const p = await parse(ContractCollectionPayload, payload);
+        await this.contracts.collect(
+          p.contractId,
+          { idempotencyKey: key, date: p.date, amount: p.amount, financialAccountId: rep.custodyAccountId, representativeId: rep.repId, note: p.note },
+          user,
+        );
+        const v = await this.prisma.voucher.findUnique({ where: { idempotencyKey: key }, select: { id: true } });
+        return v?.id ?? p.contractId;
+      }
+      case SyncOpType.CONTRACT_VISIT: {
+        const p = await parse(ContractVisitPayload, payload);
+        await this.contracts.completeVisit(p.visitId, { doneAt: p.doneAt, representativeId: rep.repId, note: p.note }, user);
+        return p.visitId;
       }
       case SyncOpType.CUSTOMER: {
         // The code is derived from the operation id, so a replay finds the customer it already created instead of failing.

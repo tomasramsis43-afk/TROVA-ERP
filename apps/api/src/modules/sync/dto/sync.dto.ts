@@ -21,6 +21,10 @@ export enum SyncOpType {
   VISIT = 'VISIT',
   CUSTOMER = 'CUSTOMER',
   STOCKTAKE = 'STOCKTAKE',
+  /** A payment on an installment contract, collected into the technician's custody. */
+  CONTRACT_COLLECTION = 'CONTRACT_COLLECTION',
+  /** A maintenance visit of a contract, done by the technician. */
+  CONTRACT_VISIT = 'CONTRACT_VISIT',
 }
 
 export class SyncOperationDto {

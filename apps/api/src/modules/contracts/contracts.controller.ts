@@ -28,8 +28,8 @@ export class ContractsController {
 
   @Get('visits/due')
   @RequirePermissions('contracts:view')
-  dueVisits(@Query() q: DueQueryDto) {
-    return this.contracts.dueVisits(q.until);
+  dueVisits(@Query() q: DueQueryDto, @CurrentUser() u: AuthUser) {
+    return this.contracts.dueVisits(q.until, u);
   }
 
   @Get(':id')

@@ -18,6 +18,8 @@ import { CustomerPrice, Product } from '../core/cart';
 import { OutboxItem } from '../core/outbox';
 import { Receipt } from '../core/receipts';
 import { Lang, getLang, pick, t } from '../i18n';
+import { dueWork } from '../core/contracts';
+import { loadContractViews } from './ContractsScreen';
 import { useTheme } from './theme';
 
 interface Props {
@@ -33,6 +35,7 @@ interface Props {
   onSetTarget: () => void;
   onCustomers: () => void;
   onSync: () => void;
+  onContracts: () => void;
 }
 
 interface Loaded {
@@ -71,13 +74,14 @@ const ALERT_ICON: Record<AlertKind, keyof typeof Ionicons.glyphMap> = {
 /** Today is a real operating dashboard: every figure below comes from local receipts, snapshot or outbox. */
 export function TodayScreen({
   version, onNewSale, onCollection, onReturn, onCustomer, onVisit, onExpense,
-  onNewCustomer, onCloseDay, onSetTarget, onCustomers, onSync,
+  onNewCustomer, onCloseDay, onSetTarget, onCustomers, onSync, onContracts,
 }: Props) {
   const { c, font } = useTheme();
   const net = useNetInfo();
   const st = useMemo(() => makeStyles(c, font), [c, font]);
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState(false);
+  const [contractsDue, setContractsDue] = useState<{ installments: number; visits: number }>({ installments: 0, visits: 0 });
 
   const load = useCallback(async () => {
     const date = todayISO();
@@ -112,6 +116,13 @@ export function TodayScreen({
   }, []);
 
   useEffect(() => { void load(); }, [load, version]);
+  useEffect(() => {
+    // Only what is due today or overdue; the contracts screen shows the coming week.
+    void loadContractViews().then((vs) => {
+      const due = dueWork(vs, todayISO(), 0, 0);
+      setContractsDue({ installments: due.installments.length, visits: due.visits.length });
+    }).catch(() => undefined);
+  }, [version]);
 
   const now = useMemo(() => new Date(), [version]);
   const date = todayISO(now);
@@ -188,6 +199,22 @@ export function TodayScreen({
           {kpis.hasYesterday ? `${kpis.salesDelta.startsWith('-') ? '' : '+'}${money(kpis.salesDelta)} ${t('vsYesterday')} (${kpis.salesDeltaPercent}%)` : t('noYesterday')}
         </Text>
       </View>
+
+      {contractsDue.installments + contractsDue.visits > 0 ? (
+        <Pressable style={st.card} onPress={onContracts} accessibilityRole="button" accessibilityLabel={t('contracts')}>
+          <View style={st.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.cardTitle}>{t('contractsBanner')}</Text>
+              <Text style={st.cardSub}>
+                {contractsDue.installments > 0 ? `${t('contractsDueInstallments')}: ${contractsDue.installments}` : ''}
+                {contractsDue.installments > 0 && contractsDue.visits > 0 ? ' · ' : ''}
+                {contractsDue.visits > 0 ? `${t('contractsDueVisits')}: ${contractsDue.visits}` : ''}
+              </Text>
+            </View>
+            <Ionicons name="chevron-back" size={16} color={c.sub} />
+          </View>
+        </Pressable>
+      ) : null}
 
       {plan && data.plan ? (
         <View style={st.card}>

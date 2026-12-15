@@ -103,8 +103,9 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     'routes:log_visit',
     // Their own plans only (scoped in VisitPlansService).
     ...crud('visit_plans', ['view']),
-    // Their own contracts only (scoped in ContractsService); field collection goes into their custody.
-    ...crud('contracts', ['view']),
+    // Contracts of their own customers only (scoped in ContractsService): field collection goes into their custody,
+    // and they confirm the maintenance visits they do (always as themselves).
+    ...crud('contracts', ['view', 'update']),
     'contracts:collect',
     ...crud('products', ['view']),
     ...crud('sales', ['view', 'create']),

@@ -45,7 +45,7 @@ export class SnapshotService {
       orderBy: [{ routeSequence: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
     });
     const ids = customers.map((c) => c.id);
-    const [balances, prices, products, visitsToday] = await Promise.all([
+    const [balances, prices, products, visitsToday, contracts] = await Promise.all([
       this.ledger.balances('CUSTOMER', ids),
       ids.length ? this.prisma.customerPrice.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, productId: true, price: true } }) : [],
       this.prisma.product.findMany({
@@ -58,6 +58,7 @@ export class SnapshotService {
         orderBy: { code: 'asc' },
       }),
       this.prisma.routeVisit.findMany({ where: { representativeId: profile.id, visitDate: todayDate }, select: { customerId: true, outcome: true } }),
+      this.openContracts(ids),
     ]);
     return {
       serverTime: asOf.toISOString(),
@@ -88,7 +89,59 @@ export class SnapshotService {
             })),
           }
         : null,
+      /** Open contracts of these customers: unpaid installments to collect and maintenance visits still to do. */
+      contracts,
       vanStock: profile.vehicleStock.map((s) => ({ productId: s.productId, quantity: s.quantity.toString() })),
     };
+  }
+
+  /**
+   * The phone's view of its customers' contracts: what is still owed, installment by installment, and the planned
+   * maintenance visits with the cartridges each one changes. Settled and cancelled rows are left out.
+   */
+  private async openContracts(customerIds: string[]) {
+    if (!customerIds.length) return [];
+    const rows = await this.prisma.contract.findMany({
+      where: {
+        customerId: { in: customerIds },
+        OR: [
+          { status: { in: ['ACTIVE', 'DEFAULTED'] }, installments: { some: { status: { in: ['PENDING', 'PARTIAL'] } } } },
+          { status: { in: ['ACTIVE', 'COMPLETED', 'DEFAULTED'] }, visits: { some: { status: 'PLANNED' } } },
+        ],
+      },
+      orderBy: { number: 'asc' },
+      take: 2000,
+      select: {
+        id: true, number: true, kind: true, status: true, customerId: true, contractDate: true, months: true, totalValue: true,
+        installments: { where: { status: { in: ['PENDING', 'PARTIAL'] } }, orderBy: { sequence: 'asc' }, select: { id: true, sequence: true, dueDate: true, amount: true, paidAmount: true } },
+        visits: { where: { status: 'PLANNED' }, orderBy: { sequence: 'asc' }, select: { id: true, sequence: true, plannedDate: true, stageNos: true } },
+        customerFilter: { select: { filterModel: { select: { nameAr: true, nameEn: true, stages: { select: { stageNo: true, nameAr: true, nameEn: true } } } } } },
+      },
+    });
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    return rows.map((c) => {
+      const stages = c.customerFilter?.filterModel.stages ?? [];
+      return {
+        id: c.id,
+        number: c.number,
+        kind: c.kind,
+        status: c.status,
+        customerId: c.customerId,
+        contractDate: day(c.contractDate),
+        months: c.months,
+        totalValue: c.totalValue.toFixed(2),
+        filterName: c.customerFilter ? { nameAr: c.customerFilter.filterModel.nameAr, nameEn: c.customerFilter.filterModel.nameEn } : null,
+        installments: c.installments.map((i) => ({ id: i.id, sequence: i.sequence, dueDate: day(i.dueDate), amount: i.amount.toFixed(2), paidAmount: i.paidAmount.toFixed(2) })),
+        visits: c.visits.map((v) => ({
+          id: v.id,
+          sequence: v.sequence,
+          plannedDate: day(v.plannedDate),
+          stages: v.stageNos.map((n) => {
+            const s = stages.find((x) => x.stageNo === n);
+            return { stageNo: n, nameAr: s?.nameAr ?? String(n), nameEn: s?.nameEn ?? null };
+          }),
+        })),
+      };
+    });
   }
 }
