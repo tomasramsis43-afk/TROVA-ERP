@@ -120,7 +120,7 @@ export class RepresentativesService {
     if (user) assertOwnRep(await repScope(this.prisma, user), id);
     const rep = await this.prisma.representative.findUnique({
       where: { id },
-      include: { route: true, vehicle: { include: { warehouse: true } }, financialAccount: true },
+      include: { route: true, vehicle: { include: { warehouse: true } }, financialAccount: true, user: { select: { email: true, fullName: true } } },
     });
     if (!rep) throw new NotFoundException('Representative not found');
     const custodyBalance = (await this.financial.glBalance(rep.financialAccount.glAccountId)).toFixed(2);

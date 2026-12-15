@@ -175,7 +175,7 @@ export function ResourcePage<T extends { id: string }>({
   }
 
   const allColumns = useMemo(() => {
-    if (!rowActions && !canDelete) return columns;
+    if (!rowActions && !canDelete && !canEdit) return columns;
     return [
       ...columns,
       {
@@ -186,6 +186,7 @@ export function ResourcePage<T extends { id: string }>({
         render: (row: T) => (
           <div className="row-actions" onClick={(e) => e.stopPropagation()}>
             {rowActions?.(row)}
+            {canEdit ? <IconButton icon="edit" title={tr('تعديل', 'Edit')} onClick={() => setEditing(row)} /> : null}
             {canDelete ? (
               <IconButton
                 icon="trash"
@@ -199,7 +200,7 @@ export function ResourcePage<T extends { id: string }>({
         ),
       },
     ];
-  }, [columns, rowActions, canDelete, deletingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [columns, rowActions, canDelete, canEdit, deletingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -298,6 +299,9 @@ export function ResourcePage<T extends { id: string }>({
           onClose={() => setDetail(null)}
           title={detailTitle ? detailTitle(detail) : title}
           size="xl"
+          footer={canEdit ? (
+            <Button variant="soft" icon="edit" onClick={() => { const row = detail; setDetail(null); setEditing(row); }}>{tr('تعديل', 'Edit')}</Button>
+          ) : undefined}
         >
           {renderDetail(detail, () => setDetail(null), refresh)}
         </Modal>

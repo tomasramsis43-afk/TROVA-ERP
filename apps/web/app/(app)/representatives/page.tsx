@@ -105,6 +105,10 @@ function RepDetail({ rep }: { rep: Rep }) {
                 { label: tr('الاسم', 'Name'), value: lang === 'ar' ? d.nameAr : d.nameEn || d.nameAr },
                 { label: tr('الخط', 'Route'), value: d.route?.nameAr ?? '—' },
                 { label: tr('الحالة', 'Status'), value: d.isActive ? tr('نشط', 'Active') : tr('موقوف', 'Inactive') },
+                {
+                  label: tr('حساب تطبيق الموبايل', 'Mobile-app login'),
+                  value: d.user ? `${d.user.fullName} (${d.user.email})` : data ? <Badge tone="danger">{tr('غير مربوط: اضغط تعديل واختر الحساب', 'Not linked: press Edit and choose the login')}</Badge> : '—',
+                },
               ]} />
             </div>
             <div className="mt-16">

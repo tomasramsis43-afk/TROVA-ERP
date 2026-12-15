@@ -29,6 +29,7 @@ export default function BudgetsPage() {
         sub={tr('موازنات شهرية لكل حساب مع المقارنة بالأرقام الفعلية من القيود المرحّلة', 'Monthly budgets per account compared with posted actuals')}
       />
       <ResourcePage<any>
+        canEdit={false}
         title={tr('الموازنات', 'Budgets')}
         endpoint={`accounting/budgets?year=${year}&month=${month}`}
         searchable={false}
