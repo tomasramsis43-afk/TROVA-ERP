@@ -26,6 +26,8 @@ export function ContractScreen({ contractId, onBack, onSaved }: { contractId: st
   const [date, setDate] = useState(today());
   const [note, setNote] = useState('');
   const saving = useRef(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [visitDate, setVisitDate] = useState(today());
 
   const load = useCallback(async () => {
     const [contracts, outbox, customers] = await Promise.all([local.contracts(), store.loadOutbox(), local.customers()]);
@@ -85,26 +87,24 @@ export function ContractScreen({ contractId, onBack, onSaved }: { contractId: st
     await load();
   }
 
-  function confirmVisit(visitId: string) {
-    Alert.alert(t('contractConfirmVisit'), t('contractConfirmVisitQ'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('contractConfirmVisit'),
-        onPress: () => {
-          void (async () => {
-            const opId = Crypto.randomUUID();
-            try {
-              await enqueue({ opId, type: 'CONTRACT_VISIT', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0, payload: { visitId, doneAt: today() } });
-            } catch {
-              return Alert.alert(t('saveFailed'));
-            }
-            Alert.alert(t('contractVisitSaved'), `${t('ref')}: ${opId.slice(0, 8)}`);
-            onSaved();
-            await load();
-          })();
-        },
-      },
-    ]);
+  async function confirmVisit(visitId: string) {
+    if (saving.current || view === null || view === 'missing') return;
+    if (!isValidDate(visitDate)) return Alert.alert(t('date'));
+    if (visitDate > today()) return Alert.alert(t('contractVisitFuture'));
+    if (visitDate < view.contract.contractDate) return Alert.alert(t('contractVisitDate'));
+    saving.current = true;
+    const opId = Crypto.randomUUID();
+    try {
+      await enqueue({ opId, type: 'CONTRACT_VISIT', clientCreatedAt: new Date().toISOString(), status: 'PENDING', error: null, attempts: 0, payload: { visitId, doneAt: visitDate } });
+    } catch {
+      saving.current = false;
+      return Alert.alert(t('saveFailed'));
+    }
+    saving.current = false;
+    setConfirming(null);
+    Alert.alert(t('contractVisitSaved'), `${t('ref')}: ${opId.slice(0, 8)}`);
+    onSaved();
+    await load();
   }
 
   return (
@@ -135,16 +135,28 @@ export function ContractScreen({ contractId, onBack, onSaved }: { contractId: st
         <View style={st.card}>
           <Text style={st.cardTitle}>{t('contractVisits')}</Text>
           {view.visits.map((v) => (
-            <View key={v.id} style={st.visit}>
+            <React.Fragment key={v.id}>
+            <View style={st.visit}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[st.rowTitle, v.overdue ? { color: c.danger } : null]}>{t('contractVisit')} {v.sequence} · {v.plannedDate}{v.overdue ? ` · ${t('contractOverdue')}` : ''}</Text>
                 <Text style={st.meta}>{t('contractStages')}: {v.stages.map((s) => `${s.stageNo}. ${pick(s.nameAr, s.nameEn)}`).join('، ') || '—'}</Text>
               </View>
-              <Pressable style={st.smallBtn} onPress={() => confirmVisit(v.id)} accessibilityRole="button" accessibilityLabel={`${t('contractConfirmVisit')} ${v.sequence}`}>
+              <Pressable style={st.smallBtn} onPress={() => { setConfirming(confirming === v.id ? null : v.id); setVisitDate(today()); }} accessibilityRole="button" accessibilityLabel={`${t('contractConfirmVisit')} ${v.sequence}`}>
                 <Ionicons name="checkmark" size={15} color="#fff" />
                 <Text style={st.smallBtnText}>{t('contractConfirmVisit')}</Text>
               </Pressable>
             </View>
+            {confirming === v.id ? (
+              <View style={st.confirm}>
+                <Text style={st.meta}>{t('contractConfirmVisitQ')}</Text>
+                <Text style={st.label}>{t('contractVisitDate')}</Text>
+                <TextInput style={st.input} value={visitDate} onChangeText={setVisitDate} placeholder="YYYY-MM-DD" placeholderTextColor={c.sub} autoCapitalize="none" maxLength={10} />
+                <Pressable style={st.button} onPress={() => void confirmVisit(v.id)} accessibilityRole="button">
+                  <Text style={st.buttonText}>{t('contractConfirmVisit')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            </React.Fragment>
           ))}
         </View>
       ) : null}
@@ -208,6 +220,7 @@ function makeStyles(c: ReturnType<typeof useTheme>['c'], font: ReturnType<typeof
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 7, borderTopWidth: 1, borderColor: c.border },
     rowTitle: { color: c.text, fontSize: 12, fontFamily: font.bold },
     money: { color: c.text, fontSize: 13, fontFamily: font.bold },
+    confirm: { paddingBottom: 8 },
     visit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderColor: c.border },
     smallBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.primaryFill, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
     smallBtnText: { color: '#fff', fontSize: 11, fontFamily: font.bold },

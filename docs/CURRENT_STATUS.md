@@ -85,6 +85,19 @@ The owner named the product **TROVA ERP**. Web titles, manifest, sidebar and log
 
 The first EAS build failed in prebuild with `Cannot find module 'tar'` (the root override leaves the Expo CLI without a resolvable `tar`). An `eas-build-post-install` hook (`apps/mobile/scripts/eas-tar-compat.js`) now provides it, mirroring the CI step. Verified locally: the hook runs, then `expo prebuild --platform android` succeeds with the new identifier. Also run: web and mobile typecheck, web tests (16) and mobile tests (143) passed, `audit:web-api` 0 mismatches. `expo doctor` still reports `react-native@0.76.5` (expected `0.76.9`); not changed.
 
+## Filters in the field app — 2026-12-15 (branch `feat/mobile-filters`)
+
+- **Phone:**
+  - The customer file shows each installed filter with every cartridge's next change.
+  - A technician can record a cartridge change offline.
+  - A "cartridge schedule" screen (More menu) lists what is due.
+  - A contract visit can now be confirmed for a past day, not only today.
+- **API:**
+  - The sync snapshot carries `filters` (additive).
+  - New sync operation `FILTER_CHANGE`: recorded as the technician's, and refused for a customer they do not serve. It does not use the REST filter permissions, so representatives got no new REST access.
+  - The "customers a technician serves" rule is now one shared function used by contracts and filters.
+- **Verified:** API typecheck; `contracts-field` e2e (5 tests, with the filter snapshot and the offline change); mobile typecheck and tests (30 suites, 152 tests including the schedule model); full API suite on a fresh database (115 suites, 587 tests); root lint and typecheck; `audit:web-api` (338 routes, 0 unmatched); `expo export --platform android`. Not run on a physical device.
+
 ## Contracts in the field app — 2026-12-15 (branch `feat/mobile-contracts`)
 
 - **Phone:**

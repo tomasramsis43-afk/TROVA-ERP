@@ -11,6 +11,7 @@ import { pick, t } from '../i18n';
 import { CustomerLike, customerStatus, displayMoney } from '../core/fieldDay';
 import { ContractView } from '../core/contracts';
 import { loadContractViews } from './ContractsScreen';
+import { CustomerFilters } from './CustomerFilters';
 import { useTheme } from './theme';
 
 interface StatementRow { date: string; number: string; description: string; debit: string; credit: string; balance: string; }
@@ -198,6 +199,8 @@ export function CustomerDetailScreen({
           </Pressable>
         ) : null}
       </View>
+
+      <CustomerFilters customerId={customerId} />
 
       {contracts.length > 0 ? (
         <View style={st.card}>

@@ -104,6 +104,38 @@ export class FiltersService {
     }));
   }
 
+  /**
+   * The active filters installed at these customers, with every stage's interval, last change and next change.
+   * One query for the phone's snapshot (the per-customer view above is for a single customer file).
+   */
+  async activeUnitsFor(customerIds: string[]) {
+    if (!customerIds.length) return [];
+    const units = await this.prisma.customerFilter.findMany({
+      where: { customerId: { in: customerIds }, isActive: true },
+      include: { filterModel: { include: { stages: true } } },
+      orderBy: { installedAt: 'asc' },
+      take: 3000,
+    });
+    if (!units.length) return [];
+    const latest = await this.prisma.filterStageChange.groupBy({
+      by: ['customerFilterId', 'stageNo'],
+      where: { customerFilterId: { in: units.map((u) => u.id) } },
+      _max: { changedAt: true },
+    });
+    const byUnit = new Map<string, Map<number, Date>>();
+    for (const row of latest) {
+      if (!row._max.changedAt) continue;
+      const m = byUnit.get(row.customerFilterId) ?? new Map<number, Date>();
+      m.set(row.stageNo, row._max.changedAt);
+      byUnit.set(row.customerFilterId, m);
+    }
+    const today = todayUtc();
+    return units.map((u) => {
+      const v = this.unitView(u, byUnit.get(u.id) ?? new Map(), today);
+      return { id: v.id, customerId: v.customerId, installedAt: v.installedAt, serialNo: v.serialNo, model: v.model, stages: v.stages };
+    });
+  }
+
   async createUnit(dto: CreateCustomerFilterDto, actorId: string) {
     const [customer, model] = await Promise.all([
       this.prisma.customer.findUnique({ where: { id: dto.customerId }, select: { id: true } }),

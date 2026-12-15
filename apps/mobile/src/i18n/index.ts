@@ -96,6 +96,11 @@ const dict = {
     contractConfirmVisitQ: 'تأكيد تنفيذ زيارة الصيانة اليوم وتغيير الشمع المذكور؟', contractVisitSaved: 'تم حفظ الزيارة، وستُرسل مع المزامنة',
     contractInstallments: 'الأقساط المفتوحة', contractPaidPart: 'مدفوع منه', contractOfflineNote: 'البيانات من آخر مزامنة، ويحسب الخادم النتيجة النهائية',
     contractNotOnPhone: 'هذا العقد غير موجود على الهاتف، زامن مرة أخرى', contractsBanner: 'مطلوب منك اليوم',
+    typeFILTER_CHANGE: 'تغيير شمع', cartridges: 'مواعيد الشمع', cartridgesDueHint: 'فلاتر عليها شمع مستحق خلال أسبوعين أو متأخر، والأقرب في الأول', cartridgesNone: 'لا يوجد شمع مستحق على عملائك الآن',
+    filterTitle: 'الفلتر وجدول الشمع', filterSerial: 'رقم الفلتر', filterInstalled: 'تركيب', filterStageDue: 'التغيير القادم', filterNever: 'لم يُغيَّر بعد', filterLastChange: 'آخر تغيير',
+    filterRecordChange: 'تسجيل تغيير شمع', filterPickStages: 'اختر الشمع اللي اتغير', filterSaved: 'تم حفظ التغيير، وسيُرسل مع المزامنة', filterPending: 'تغييرات على الهاتف ولم تُرسل بعد',
+    filterNoStage: 'اختر مرحلة واحدة على الأقل', filterBeforeInstall: 'التاريخ قبل تركيب الفلتر', filterFuture: 'لا يمكن تسجيل تغيير في المستقبل',
+    stateOVERDUE: 'متأخر', stateDUE_SOON: 'قريب', stateOK: 'سليم', contractVisitDate: 'يوم تنفيذ الزيارة', contractVisitFuture: 'لا يمكن تأكيد زيارة في المستقبل',
   },
   en: {
     appName: 'Field Rep',
@@ -187,6 +192,11 @@ const dict = {
     contractConfirmVisitQ: 'Confirm this maintenance visit was done today and the listed cartridges were changed?', contractVisitSaved: 'Visit saved; it is sent with the next sync',
     contractInstallments: 'Open installments', contractPaidPart: 'paid', contractOfflineNote: 'From the last sync; the server computes the final result',
     contractNotOnPhone: 'This contract is not on the phone, sync again', contractsBanner: 'Due from you',
+    typeFILTER_CHANGE: 'Cartridge change', cartridges: 'Cartridge schedule', cartridgesDueHint: 'Filters with a cartridge due within two weeks or overdue, soonest first', cartridgesNone: 'No cartridges are due for your customers right now',
+    filterTitle: 'Filter and cartridge schedule', filterSerial: 'Filter no.', filterInstalled: 'Installed', filterStageDue: 'Next change', filterNever: 'Not changed yet', filterLastChange: 'Last changed',
+    filterRecordChange: 'Record a cartridge change', filterPickStages: 'Choose the cartridges that were changed', filterSaved: 'Change saved; it is sent with the next sync', filterPending: 'Changes on this phone, not sent yet',
+    filterNoStage: 'Choose at least one stage', filterBeforeInstall: 'The date is before the filter was installed', filterFuture: 'A change cannot be recorded in the future',
+    stateOVERDUE: 'Overdue', stateDUE_SOON: 'Soon', stateOK: 'OK', contractVisitDate: 'Day the visit was done', contractVisitFuture: 'A visit cannot be confirmed for a future day',
   },
 } as const;
 

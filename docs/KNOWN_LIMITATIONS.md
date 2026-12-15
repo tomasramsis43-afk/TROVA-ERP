@@ -19,7 +19,7 @@ This file lists limitations that still need validation or implementation. The ma
 
 - Confirming a maintenance visit recognises its revenue and records the cartridge changes, but does not take the cartridges out of stock; issue them separately (van stock or a stock movement).
 - On the phone, contracts appear only for the customers the technician serves (assigned to them, on their route, or on today's plan), and only as of the last sync; a contract signed after that appears on the next sync.
-- The phone confirms a maintenance visit for today only; a visit done on another day is recorded from the web.
+- The phone cannot yet sign a contract, install a new filter or remove one; those are done on the web. It records cartridge changes and contract collections and visits.
 - There is no manual "defaulted" action; a contract becomes `DEFAULTED` only when it ends early with the balance kept as a debt.
 - Ending a device contract early with the device returned runs the sales return and the termination as two idempotent steps; if the second fails, repeating the request completes it without a second return.
 - Installments carry no interest or late fees.

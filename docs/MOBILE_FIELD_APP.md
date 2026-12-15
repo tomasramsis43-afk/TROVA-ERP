@@ -47,11 +47,23 @@ Local pending operations are reported separately from figures derived from saved
 - **Contract screen** (also from the customer file): what is left, the next installment, open installments, planned visits.
   - *Collect installment* saves a `CONTRACT_COLLECTION` operation and a collection receipt, so it counts in the day's
     collections and the cash expected at closing. The amount cannot exceed what is left.
-  - *Visit done* saves a `CONTRACT_VISIT` operation for today.
+  - *Visit done* saves a `CONTRACT_VISIT` operation for the chosen day (today by default; never in the future).
   - Both work offline. Until the server accepts them, the phone deducts its own pending collections (earliest
     installment first, as the server does) and hides visits it already confirmed.
 - On the server, the collection always goes into the technician's own custody, and the visit is always recorded as
   theirs. Both are refused for a contract that is not one of their customers'.
+
+### Filters and cartridge schedule (`CustomerFilters.tsx`, `CartridgesScreen.tsx`, model in `src/core/filters.ts`)
+
+- The snapshot carries `filters`: the active filters installed at the technician's customers, with every stage's interval,
+  last change and next change.
+- **Customer file:** a card per installed filter listing each cartridge stage (last change, next change, overdue / soon / OK),
+  and *Record a cartridge change*: pick the stages (the due ones are pre-ticked), the day and a note. It is saved as a
+  `FILTER_CHANGE` operation and sent with the next sync; no money is involved.
+- **Cartridge schedule screen** (More menu): filters with a cartridge due within two weeks or overdue, soonest first; a row opens the customer.
+- The phone recomputes each stage from its own pending changes (the next change counts from the last change, or the installation day,
+  exactly as the server does) until the server accepts them.
+- On the server the change is recorded as the technician's, and only for a customer they serve.
 
 ### Van stock, expenses, day close (`VanStockScreen.tsx`, `ExpenseScreen.tsx`, `CloseDayScreen.tsx`)
 
@@ -79,6 +91,7 @@ Local pending operations are reported separately from figures derived from saved
 | Sales/collections/returns/expenses | local receipts (`receipts`), saved atomically with the outbox |
 | Pending/rejected operations | local outbox (`outbox`) |
 | Custody balance | representative profile from the snapshot |
+| Installed filters and cartridge schedule | `filters` in the snapshot, plus this phone's pending `FILTER_CHANGE` operations |
 | Open contracts: installments and maintenance visits | `contracts` in the snapshot, minus this phone's pending contract operations |
 | Statement, aging, period report, closing preview/close | direct API calls, online only |
 

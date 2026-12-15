@@ -25,6 +25,29 @@ export async function repScope(prisma: RepLookup, user: AuthUser): Promise<RepSc
   return { restricted: true, repId: rep.id, routeId: rep.routeId, warehouseId: rep.vehicle?.warehouseId ?? null };
 }
 
+/**
+ * The customers a restricted technician serves: assigned to them, on their route, or on the plan the office sent them
+ * for `today`. Their phone lists exactly these, so anything the phone may act on is checked against the same rule.
+ */
+export async function servedCustomerWhere(
+  prisma: Pick<Prisma.TransactionClient, 'visitPlan'>,
+  scope: Extract<RepScope, { restricted: true }>,
+  today: Date,
+): Promise<Prisma.CustomerWhereInput> {
+  const plan = await prisma.visitPlan.findFirst({
+    where: { representativeId: scope.repId, planDate: today, status: 'SENT' },
+    select: { items: { select: { customerId: true } } },
+  });
+  const planCustomerIds = plan?.items.map((i) => i.customerId) ?? [];
+  return {
+    OR: [
+      { representativeId: scope.repId },
+      ...(scope.routeId ? [{ routeId: scope.routeId }] : []),
+      ...(planCustomerIds.length ? [{ id: { in: planCustomerIds } }] : []),
+    ],
+  };
+}
+
 /** Throws unless the scope allows access to the given representative's data. */
 export function assertOwnRep(scope: RepScope, repId: string | null | undefined): void {
   if (scope.restricted && scope.repId !== repId) throw new ForbiddenException('You can only access your own data');

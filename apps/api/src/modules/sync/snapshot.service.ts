@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { PartyLedgerService } from '../parties/party-ledger.service';
+import { FiltersService } from '../filters/filters.service';
 import { RepresentativesService } from '../representatives/representatives.service';
 import { VisitPlansService } from '../visit-plans/visit-plans.service';
 
@@ -15,6 +16,7 @@ export class SnapshotService {
     private readonly reps: RepresentativesService,
     private readonly ledger: PartyLedgerService,
     private readonly plans: VisitPlansService,
+    private readonly filters: FiltersService,
   ) {}
 
   /**
@@ -45,7 +47,7 @@ export class SnapshotService {
       orderBy: [{ routeSequence: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
     });
     const ids = customers.map((c) => c.id);
-    const [balances, prices, products, visitsToday, contracts] = await Promise.all([
+    const [balances, prices, products, visitsToday, contracts, filters] = await Promise.all([
       this.ledger.balances('CUSTOMER', ids),
       ids.length ? this.prisma.customerPrice.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, productId: true, price: true } }) : [],
       this.prisma.product.findMany({
@@ -59,6 +61,7 @@ export class SnapshotService {
       }),
       this.prisma.routeVisit.findMany({ where: { representativeId: profile.id, visitDate: todayDate }, select: { customerId: true, outcome: true } }),
       this.openContracts(ids),
+      this.filters.activeUnitsFor(ids),
     ]);
     return {
       serverTime: asOf.toISOString(),
@@ -91,6 +94,8 @@ export class SnapshotService {
         : null,
       /** Open contracts of these customers: unpaid installments to collect and maintenance visits still to do. */
       contracts,
+      /** Filters installed at these customers with each cartridge stage's next change, so the technician sees what to bring. */
+      filters,
       vanStock: profile.vehicleStock.map((s) => ({ productId: s.productId, quantity: s.quantity.toString() })),
     };
   }

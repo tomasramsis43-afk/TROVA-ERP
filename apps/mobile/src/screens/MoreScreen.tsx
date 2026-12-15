@@ -6,7 +6,7 @@ import { RepProfile, local } from '../db/database';
 import { pick, t } from '../i18n';
 import { useTheme } from './theme';
 
-export type MoreTab = 'return' | 'van' | 'summary' | 'close' | 'sync' | 'route' | 'custody' | 'printer' | 'stocktake' | 'contracts';
+export type MoreTab = 'return' | 'van' | 'summary' | 'close' | 'sync' | 'route' | 'custody' | 'printer' | 'stocktake' | 'contracts' | 'cartridges';
 
 export function MoreScreen({
   version, onOpen, onOpenReport, onSetPin, onSetTarget, onOpenNotifications, onToggleLanguage, onLogout,
@@ -64,6 +64,7 @@ export function MoreScreen({
 
       <Text style={st.section}>{t('operationsSection')}</Text>
       {row('document-text-outline', t('contracts'), () => onOpen('contracts'))}
+      {row('water-outline', t('cartridges'), () => onOpen('cartridges'))}
       {row('return-down-back-outline', t('returns'), () => onOpen('return'))}
       {row('cube-outline', t('vanStock'), () => onOpen('van'))}
       {row('clipboard-outline', t('stocktake'), () => onOpen('stocktake'))}

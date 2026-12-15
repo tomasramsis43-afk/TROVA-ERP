@@ -25,6 +25,8 @@ export enum SyncOpType {
   CONTRACT_COLLECTION = 'CONTRACT_COLLECTION',
   /** A maintenance visit of a contract, done by the technician. */
   CONTRACT_VISIT = 'CONTRACT_VISIT',
+  /** Cartridges changed on a customer's filter (no money involved). */
+  FILTER_CHANGE = 'FILTER_CHANGE',
 }
 
 export class SyncOperationDto {

@@ -1,13 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsInt, Min, ValidateNested } from 'class-validator';
 import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, validate } from 'class-validator';
 import { AuthUser } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../database/prisma.service';
 import { StockCountsService } from '../inventory/stock-counts.service';
 import { CountLineDto } from '../inventory/dto/stock-count.dto';
 import { ContractsService } from '../contracts/contracts.service';
+import { FiltersService } from '../filters/filters.service';
+import { servedCustomerWhere } from '../../common/rep-scope';
+import { todayUtc } from '../visit-plans/visit-plans.service';
 import { PartiesService } from '../parties/parties.service';
 import { LogVisitDto, VisitOutcomeDto } from '../routes/dto/routes.dto';
 import { RoutesService } from '../routes/routes.service';
@@ -62,6 +65,21 @@ class ContractVisitPayload {
 
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   doneAt!: string;
+
+  @IsOptional() @IsString() @MaxLength(300)
+  note?: string;
+}
+
+class FilterChangePayload {
+  @IsUUID()
+  filterId!: string;
+
+  @IsISO8601({ strict: true })
+  changedAt!: string;
+
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(12) @ArrayUnique()
+  @IsInt({ each: true }) @Min(1, { each: true })
+  stageNos!: number[];
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;
@@ -147,6 +165,7 @@ export class SyncHandlers {
     private readonly prisma: PrismaService,
     private readonly stockCounts: StockCountsService,
     private readonly contracts: ContractsService,
+    private readonly filters: FiltersService,
   ) {}
 
   async run(type: SyncOpType, opId: string, payload: Record<string, unknown>, rep: RepContext, user: AuthUser): Promise<string> {
@@ -227,6 +246,22 @@ export class SyncHandlers {
         const p = await parse(ContractVisitPayload, payload);
         await this.contracts.completeVisit(p.visitId, { doneAt: p.doneAt, representativeId: rep.repId, note: p.note }, user);
         return p.visitId;
+      }
+      case SyncOpType.FILTER_CHANGE: {
+        // Only for a customer the technician serves, and always recorded as theirs.
+        const p = await parse(FilterChangePayload, payload);
+        const unit = await this.prisma.customerFilter.findUnique({ where: { id: p.filterId }, select: { customerId: true } });
+        if (!unit) throw new BadRequestException('Filter not found');
+        const served = await servedCustomerWhere(this.prisma, { restricted: true, repId: rep.repId, routeId: rep.routeId, warehouseId: rep.vanWarehouseId }, todayUtc());
+        if (!(await this.prisma.customer.count({ where: { AND: [{ id: unit.customerId }, served] } }))) {
+          throw new BadRequestException("This filter belongs to a customer you do not serve");
+        }
+        await this.filters.recordChange(
+          p.filterId,
+          { changedAt: p.changedAt, stageNos: p.stageNos, representativeId: rep.repId, note: p.note },
+          user.id,
+        );
+        return p.filterId;
       }
       case SyncOpType.CUSTOMER: {
         // The code is derived from the operation id, so a replay finds the customer it already created instead of failing.

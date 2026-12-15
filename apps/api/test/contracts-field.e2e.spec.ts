@@ -20,6 +20,8 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
   let other: { id: string; token: string };
   let contractId: string;
   let visitId: string;
+  let customerId: string;
+  let filterId: string;
   const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
   const post = (url: string, body: object, t = admin) => http.post(url).set(bearer(t)).send(body);
   const get = (url: string, t = admin) => http.get(url).set(bearer(t));
@@ -48,10 +50,11 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     other = await newTech();
     const s = uid();
     // A customer the technician serves; the contract itself came through the company, not through this technician.
-    const customerId = (await post('/customers', { code: `FC-${s}`, nameAr: 'عميل صيانة', creditLimit: '100000', representativeId: tech.id }).expect(201)).body.id;
+    customerId = (await post('/customers', { code: `FC-${s}`, nameAr: 'عميل صيانة', creditLimit: '100000', representativeId: tech.id }).expect(201)).body.id;
     const models = (await get('/filters/models').expect(200)).body as { id: string; stages: unknown[] }[];
     const model = models.find((m) => m.stages.length === 5)!;
     const unit = (await post('/filters/units', { customerId, filterModelId: model.id, installedAt: today }).expect(201)).body;
+    filterId = unit.id;
     const c = (await post('/contracts', {
       idempotencyKey: `field-${uid()}`, kind: 'MAINTENANCE', customerId, origin: 'COMPANY', contractDate: today, months: 12,
       totalValue: '1200', customerFilterId: unit.id,
@@ -111,5 +114,28 @@ d('contracts in the field app (requires seeded PostgreSQL)', () => {
     const onPhone = snap.contracts.find((x: { id: string }) => x.id === contractId);
     expect(onPhone.visits.some((v: { id: string }) => v.id === visitId)).toBe(false);
     expect(onPhone.installments[0]).toMatchObject({ sequence: 2, paidAmount: '50.00' });
+  });
+
+  it("puts the customer's filter schedule on the phone and records a cartridge change offline, as the technician", async () => {
+    const snap = (await get('/sync/pull', tech.token).expect(200)).body;
+    const unit = snap.filters.find((f: { id: string }) => f.id === filterId);
+    expect(unit).toMatchObject({ customerId, installedAt: today });
+    expect(unit.stages).toHaveLength(5);
+    // Stage 1 was changed by the visit confirmed above; stage 2 has never been changed.
+    expect(unit.stages[0]).toMatchObject({ stageNo: 1, intervalMonths: 3, lastChangedAt: today });
+    expect(unit.stages[1]).toMatchObject({ stageNo: 2, intervalMonths: 6, lastChangedAt: null });
+    expect((await get('/sync/pull', other.token).expect(200)).body.filters.some((f: { id: string }) => f.id === filterId)).toBe(false);
+
+    const opId = randomUUID();
+    const payload = { filterId, changedAt: today, stageNos: [2, 3], note: 'غيرت الكربون' };
+    expect((await push(tech.token, 'FILTER_CHANGE', payload, opId)).status).toBe('APPLIED');
+    expect((await push(tech.token, 'FILTER_CHANGE', payload, opId)).status).toBe('DUPLICATE');
+    const [view] = (await get(`/filters/customers/${customerId}`).expect(200)).body;
+    expect(view.stages.find((x: { stageNo: number }) => x.stageNo === 2).lastChangedAt).toBe(today);
+    expect(view.history.filter((h: { changedAt: string; representative: { id: string } | null }) => h.changedAt === today && h.representative?.id === tech.id).length).toBeGreaterThanOrEqual(2);
+    // Another technician's customer, an unknown stage and a future day are refused.
+    expect((await push(other.token, 'FILTER_CHANGE', { filterId, changedAt: today, stageNos: [1] })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'FILTER_CHANGE', { filterId, changedAt: today, stageNos: [9] })).status).toBe('REJECTED');
+    expect((await push(tech.token, 'FILTER_CHANGE', { filterId, changedAt: '2099-01-01', stageNos: [1] })).status).toBe('REJECTED');
   });
 });

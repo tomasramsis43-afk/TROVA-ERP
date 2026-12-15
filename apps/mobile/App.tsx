@@ -20,6 +20,7 @@ import { hasPin } from './src/core/pin';
 import { CollectionScreen } from './src/screens/CollectionScreen';
 import { ContractScreen } from './src/screens/ContractScreen';
 import { ContractsScreen } from './src/screens/ContractsScreen';
+import { CartridgesScreen } from './src/screens/CartridgesScreen';
 import { CloseDayScreen } from './src/screens/CloseDayScreen';
 import { CustomerDetailScreen } from './src/screens/CustomerDetailScreen';
 import { CustomersScreen } from './src/screens/CustomersScreen';
@@ -48,9 +49,9 @@ import { VisitScreen } from './src/screens/VisitScreen';
 import { MoreScreen, MoreTab } from './src/screens/MoreScreen';
 import { useTheme } from './src/screens/theme';
 
-type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake' | 'contracts' | 'contract';
+type Tab = 'today' | 'customers' | 'sale' | 'return' | 'collection' | 'van' | 'summary' | 'close' | 'sync' | 'more' | 'visit' | 'expense' | 'newCustomer' | 'customerDetail' | 'repReport' | 'pinSetup' | 'targetSetup' | 'photoCapture' | 'notifications' | 'route' | 'custody' | 'printer' | 'receiptPreview' | 'stocktake' | 'contracts' | 'contract' | 'cartridges';
 
-const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake', 'contracts'];
+const MORE_TABS: MoreTab[] = ['return', 'van', 'summary', 'close', 'sync', 'route', 'custody', 'printer', 'stocktake', 'contracts', 'cartridges'];
 
 /** Which bottom-bar item is highlighted for each screen. */
 function navFor(tab: Tab): NavKey {
@@ -177,6 +178,7 @@ export default function App() {
         {tab === 'summary' && <DaySummaryScreen version={version} onPreview={(r) => { setPreviewReceipt(r); setTab('receiptPreview'); }} />}
         {tab === 'receiptPreview' && previewReceipt && <ReceiptPreviewScreen receipt={previewReceipt} onBack={() => setTab('summary')} />}
         {tab === 'custody' && <CustodyScreen version={version} />}
+        {tab === 'cartridges' && <CartridgesScreen version={version} onCustomer={(id) => { setDetailCustomer(id); setTab('customerDetail'); }} />}
         {tab === 'contracts' && <ContractsScreen version={version} onOpen={(id) => { setContractId(id); setContractBack('contracts'); setTab('contract'); }} />}
         {tab === 'contract' && contractId && <ContractScreen key={contractId} contractId={contractId} onBack={() => setTab(contractBack)} onSaved={bump} />}
         {tab === 'printer' && <PrinterSettingsScreen onDone={() => setTab('more')} />}

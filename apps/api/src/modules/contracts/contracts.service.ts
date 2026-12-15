@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma } from '@prisma/client';
 import { Decimal, dec, roundMoney } from '@erp/accounting-engine';
 import { AuthUser } from '../../common/decorators/auth.decorators';
-import { repScope } from '../../common/rep-scope';
+import { repScope, servedCustomerWhere } from '../../common/rep-scope';
 import { PageParams } from '../../common/utils/pagination';
 import { PrismaService } from '../../database/prisma.service';
 import { SystemAccountsService } from '../accounting/accounts/system-accounts.service';
@@ -304,19 +304,7 @@ export class ContractsService {
   private async scopeWhere(user: AuthUser): Promise<Prisma.ContractWhereInput | null> {
     const scope = await repScope(this.prisma, user);
     if (!scope.restricted) return null;
-    const plan = await this.prisma.visitPlan.findFirst({
-      where: { representativeId: scope.repId, planDate: todayUtc(), status: 'SENT' },
-      select: { items: { select: { customerId: true } } },
-    });
-    const planCustomerIds = plan?.items.map((i) => i.customerId) ?? [];
-    return {
-      OR: [
-        { originRepresentativeId: scope.repId },
-        { customer: { representativeId: scope.repId } },
-        ...(scope.routeId ? [{ customer: { routeId: scope.routeId } }] : []),
-        ...(planCustomerIds.length ? [{ customerId: { in: planCustomerIds } }] : []),
-      ],
-    };
+    return { OR: [{ originRepresentativeId: scope.repId }, { customer: await servedCustomerWhere(this.prisma, scope, todayUtc()) }] };
   }
 
   private async assertInScope(user: AuthUser, contractId: string): Promise<void> {

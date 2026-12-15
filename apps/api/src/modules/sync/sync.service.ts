@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../database/prisma.service';
 import { ContractsService } from '../contracts/contracts.service';
+import { FiltersService } from '../filters/filters.service';
 import { StockCountsService } from '../inventory/stock-counts.service';
 import { PartiesService } from '../parties/parties.service';
 import { RoutesService } from '../routes/routes.service';
@@ -31,8 +32,9 @@ export class SyncService {
     parties: PartiesService,
     stockCounts: StockCountsService,
     contracts: ContractsService,
+    filters: FiltersService,
   ) {
-    this.handlers = new SyncHandlers(sales, vouchers, vehicles, routes, parties, prisma, stockCounts, contracts);
+    this.handlers = new SyncHandlers(sales, vouchers, vehicles, routes, parties, prisma, stockCounts, contracts, filters);
   }
 
   async repContext(userId: string): Promise<RepContext> {
