@@ -255,4 +255,20 @@ d('representatives, vehicles, custody, daily closing and commissions (requires s
     expect(await tb('54')).toBeCloseTo(fuel0 + 75, 2);
     expect(await balanced()).toBe(true);
   });
+  it('a representative whose login is limited to a branch still finds their own profile and van on the phone', async () => {
+    const branches = (await http.get('/branches').set(bearer(admin)).expect(200)).body;
+    const branchId = ((branches.items ?? branches) as { id: string; code: string }[]).find((b) => b.code === 'MAIN')!.id;
+    const s = uid();
+    const email = `rep-br-${s}@test.local`;
+    const user = (await http.post('/users').set(bearer(admin)).send({ email, fullName: 'Rep', password: 'long-password-123', roleCodes: ['REPRESENTATIVE'], branchId }).expect(201)).body;
+    const vehicle = (await http.post('/vehicles').set(bearer(admin)).send({ plateNumber: `BR-${s}`, model: 'Van' }).expect(201)).body;
+    // Linked afterwards from the edit form, as the office does it.
+    const rep = (await http.post('/representatives').set(bearer(admin)).send({ code: `B${s}`.slice(0, 12), nameAr: 'مندوب فرع', vehicleId: vehicle.id }).expect(201)).body;
+    await http.patch(`/representatives/${rep.id}`).set(bearer(admin)).send({ userId: user.id }).expect(200);
+    const token = await login(email, 'long-password-123');
+    await load(vehicle.warehouseId, '2', today);
+    const pull = (await http.get('/sync/pull').set(bearer(token)).expect(200)).body;
+    expect(pull.representative.id).toBe(rep.id);
+    expect(pull.vanStock.some((l: { productId: string }) => l.productId === productId)).toBe(true);
+  });
 });

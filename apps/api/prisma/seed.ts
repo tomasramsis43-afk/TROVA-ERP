@@ -61,6 +61,15 @@ async function seedMainBranch(): Promise<string> {
   });
   await prisma.warehouse.updateMany({ where: { branchId: null }, data: { branchId: branch.id } });
   await prisma.user.updateMany({ where: { branchId: null }, data: { branchId: branch.id } });
+  // A representative's custody cash box belongs to the branch of their van (else of their login); without it a
+  // branch-restricted representative cannot see their own profile. Repairs custody boxes created without a branch.
+  await prisma.$executeRaw`
+    UPDATE "FinancialAccount" fa SET "branchId" = COALESCE(w."branchId", u."branchId")
+    FROM "Representative" r
+    LEFT JOIN "Vehicle" v ON v."id" = r."vehicleId"
+    LEFT JOIN "Warehouse" w ON w."id" = v."warehouseId"
+    LEFT JOIN "User" u ON u."id" = r."userId"
+    WHERE fa."id" = r."financialAccountId" AND fa."branchId" IS NULL AND COALESCE(w."branchId", u."branchId") IS NOT NULL`;
   await prisma.user.updateMany({ where: { organizationId: null }, data: { organizationId: org.id } });
   await prisma.branch.updateMany({ where: { organizationId: null }, data: { organizationId: org.id } });
   return branch.id;

@@ -49,6 +49,7 @@ export class RepresentativesService {
         include: { financialAccount: true, vehicle: { include: { warehouse: true } } },
       });
     });
+    await alignRepresentativeBranch(this.prisma, rep.id);
     await this.audit.record({ userId: actorId, action: 'CREATE', entity: 'Representative', entityId: rep.id, newData: { code: rep.code } });
     return rep;
   }
@@ -62,6 +63,7 @@ export class RepresentativesService {
       if (!balance.isZero()) throw new ConflictException('Close the representative\'s day and settle the custody balance before deactivating');
     }
     const rep = await this.prisma.representative.update({ where: { id }, data: dto });
+    await alignRepresentativeBranch(this.prisma, id);
     await this.audit.record({
       userId: actorId,
       action: 'UPDATE',
@@ -180,3 +182,27 @@ export class RepresentativesService {
     }
   }
 }
+
+/**
+ * Puts a representative's custody cash box (and a van warehouse without a branch) in the branch they work from: the van's
+ * branch, else their login's. A branch-restricted login only sees records of its branch, so a custody left without a
+ * branch made the representative invisible to their own phone ("no representative profile is linked").
+ */
+export async function alignRepresentativeBranch(prisma: Pick<PrismaService, 'representative' | 'financialAccount' | 'warehouse'>, repId: string): Promise<void> {
+  const rep = await prisma.representative.findUnique({
+    where: { id: repId },
+    select: {
+      financialAccountId: true,
+      financialAccount: { select: { branchId: true } },
+      user: { select: { branchId: true } },
+      vehicle: { select: { warehouse: { select: { id: true, branchId: true } } } },
+    },
+  });
+  if (!rep) return;
+  const van = rep.vehicle?.warehouse ?? null;
+  const branchId = van?.branchId ?? rep.user?.branchId ?? null;
+  if (!branchId) return;
+  if (van && !van.branchId) await prisma.warehouse.update({ where: { id: van.id }, data: { branchId } });
+  if (rep.financialAccount.branchId !== branchId) await prisma.financialAccount.update({ where: { id: rep.financialAccountId }, data: { branchId } });
+}
+
