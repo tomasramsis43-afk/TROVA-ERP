@@ -1,7 +1,7 @@
 /* ============================================================================
-   ERP — FTC2 "نبض / Nabd" theme
-   ألوان وأشكال وخطوط مستخرجة من برنامج FTC2 (طبقة design-v35.css)
-   الهوية: شريط جانبي كحلي + أكسنت أزرق → بنفسجي على أسطح بيضاء ناعمة.
+   TROVA ERP — Trova Design System
+   الهوية الموحّدة لبرامج Trova، مأخوذة من Trova Hospital (المرجع):
+   أزرق واحد للأفعال، أسطح زجاجية فوق خلفية زرقاء هادئة، خط Almarai.
    الوضعان: فاتح (افتراضي) وداكن (:root[data-theme='dark'] أو تفضيل النظام).
    ============================================================================ */
 
@@ -67,11 +67,32 @@
   --grad-hover: linear-gradient(var(--primary-fill-hover), var(--primary-fill-hover));
 
   /* الخطوط */
-  --font-display: 'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-ar: 'Almarai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --font-en: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Almarai', sans-serif;
+  --font-display: var(--font-ar);
+
+  /* خلفية النظام (wallpaper) — نفس خلفية Trova Hospital */
+  --wallpaper:
+    radial-gradient(760px 520px at 88% 6%, rgba(10, 99, 209, .38), transparent 62%),
+    radial-gradient(720px 560px at 8% 100%, rgba(77, 163, 255, .42), transparent 62%),
+    linear-gradient(135deg, #e4eefb, #f5f5f7);
+
+  /* أدوات التحكم (أزرار/حقول) — شفافة على الزجاج */
+  --control-bg: rgba(255, 255, 255, .72);
+  --control-edge: #d2d2d7;
+  --glass-field: rgba(120, 120, 128, .16);
+  --glass-bar: rgba(255, 255, 255, .42);
+  --glass-radius: 18px;
+  --dock-radius: 22px;
+  --control-h: 36px;
+  --control-r: 8px;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
 
   color-scheme: light;
 }
+
+/* الإنجليزية بخط النظام، والعربية بـ Almarai (مثل Trova Hospital) */
+:root[lang='en'] { --font-display: var(--font-en); }
 
 /* ───────────────────────────── 2) الوضع الداكن ───────────────────────────── */
 :root[data-theme='dark'] {
@@ -118,6 +139,15 @@
   --ring: 0 0 0 3px rgba(77, 163, 255, .3);
   --grad: linear-gradient(var(--primary-fill), var(--primary-fill));
   --grad-hover: linear-gradient(var(--primary-fill-hover), var(--primary-fill-hover));
+
+  --wallpaper:
+    radial-gradient(760px 520px at 88% 6%, rgba(10, 99, 209, .55), transparent 62%),
+    radial-gradient(720px 560px at 8% 100%, rgba(77, 163, 255, .3), transparent 62%),
+    #0f1013;
+  --control-bg: rgba(255, 255, 255, .1);
+  --control-edge: rgba(255, 255, 255, .18);
+  --glass-field: rgba(255, 255, 255, .1);
+  --glass-bar: rgba(24, 24, 28, .4);
 
   color-scheme: dark;
 }
@@ -169,6 +199,15 @@
     --grad: linear-gradient(var(--primary-fill), var(--primary-fill));
     --grad-hover: linear-gradient(var(--primary-fill-hover), var(--primary-fill-hover));
 
+    --wallpaper:
+      radial-gradient(760px 520px at 88% 6%, rgba(10, 99, 209, .55), transparent 62%),
+      radial-gradient(720px 560px at 8% 100%, rgba(77, 163, 255, .3), transparent 62%),
+      #0f1013;
+    --control-bg: rgba(255, 255, 255, .1);
+    --control-edge: rgba(255, 255, 255, .18);
+    --glass-field: rgba(255, 255, 255, .1);
+    --glass-bar: rgba(24, 24, 28, .4);
+
     color-scheme: dark;
   }
 }
@@ -188,30 +227,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background:
-    radial-gradient(1100px 520px at 100% -10%, rgba(109, 94, 252, .10), transparent 62%),
-    radial-gradient(900px 460px at -10% 0%, rgba(47, 107, 255, .10), transparent 60%),
-    radial-gradient(700px 400px at 50% 110%, rgba(109, 94, 252, .06), transparent 70%),
-    var(--bg);
+  background: var(--wallpaper);
   background-attachment: fixed;
   transition: background .2s ease, color .2s ease;
 }
 
-:root[data-theme='dark'] body {
-  background:
-    radial-gradient(1000px 500px at 100% -10%, rgba(109, 94, 252, .16), transparent 62%),
-    radial-gradient(900px 460px at -10% 0%, rgba(47, 107, 255, .14), transparent 60%),
-    #070d1d;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) body {
-    background:
-      radial-gradient(1000px 500px at 100% -10%, rgba(109, 94, 252, .16), transparent 62%),
-      radial-gradient(900px 460px at -10% 0%, rgba(47, 107, 255, .14), transparent 60%),
-      #070d1d;
-  }
-}
 
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; }
@@ -255,30 +275,15 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 /* ───────────────────────────── 4) الهيكل ───────────────────────────── */
 .app { min-height: 100vh; display: block; padding: 12px; position: relative; isolation: isolate; }
 
-/* Backdrop: a soft light-grey field with the login page's drifting particles (dark theme: deep navy). */
+/* Backdrop: the Trova wallpaper (radial blues) with the login page's drifting particles. */
 .app-backdrop {
   --particle-rgb: 10, 99, 209;
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(900px 560px at 100% -5%, rgba(10, 99, 209, .10), transparent 62%),
-    radial-gradient(800px 520px at -5% 105%, rgba(95, 216, 238, .14), transparent 60%),
-    linear-gradient(165deg, #f7f8fb 0%, #eef1f6 48%, #e4e9f1 100%);
+  background: var(--wallpaper);
 }
-:root[data-theme='dark'] .app-backdrop {
-  --particle-rgb: 95, 216, 238;
-  background:
-    radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .12), transparent 62%),
-    radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .30), transparent 60%),
-    linear-gradient(170deg, #0a2a52 0%, #04152b 70%);
-}
+:root[data-theme='dark'] .app-backdrop { --particle-rgb: 77, 163, 255; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .app-backdrop {
-    --particle-rgb: 95, 216, 238;
-    background:
-      radial-gradient(700px 520px at 28% 62%, rgba(95, 216, 238, .12), transparent 62%),
-      radial-gradient(900px 600px at 100% 0%, rgba(10, 99, 209, .30), transparent 60%),
-      linear-gradient(170deg, #0a2a52 0%, #04152b 70%);
-  }
+  :root:not([data-theme='light']) .app-backdrop { --particle-rgb: 77, 163, 255; }
 }
 .app-particles { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 
@@ -313,10 +318,13 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 }
 .brand-mark {
   width: 40px; height: 40px; border-radius: 11px;
-  background: var(--grad);
-  display: grid; place-items: center; color: #fff;
+  display: grid; place-items: center; color: var(--primary);
   flex: 0 0 40px;
 }
+.brand-mark .trova-mark { width: 100%; height: 100%; }
+:root { --trova-mark-ink: #2e2a6b; }
+:root[data-theme='dark'] { --trova-mark-ink: #e9e8f8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --trova-mark-ink: #e9e8f8; } }
 .brand-text { font-weight: 800; font-size: 16px; line-height: 1.2; letter-spacing: .1px; color: var(--text); }
 .brand-sub { font-size: 11.5px; color: var(--side-muted); font-weight: 600; margin-top: 3px; }
 
@@ -421,25 +429,26 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 /* ───────────────────────────── 6) الأزرار ───────────────────────────── */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  height: 38px; padding: 0 16px; border-radius: 11px; border: 1px solid transparent;
+  height: var(--control-h); padding: 0 14px; border-radius: var(--control-r); border: 1px solid transparent;
   background-image: var(--grad);
-  color: #fff; font-size: 13px; font-weight: 700;
+  color: #fff; font-size: 14px; font-weight: 700;
+  box-shadow: 0 1px 2px rgba(10, 50, 110, .18);
   cursor: pointer; white-space: nowrap;
   transition: box-shadow .16s ease, background .16s ease, filter .16s ease;
 }
 .btn:hover { background-image: var(--grad-hover); }
 .btn svg { width: 16px; height: 16px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
-.btn.ghost { background-image: none; background: var(--card); color: var(--text-2); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.btn.ghost { background-image: none; background: var(--control-bg); color: var(--text-2); border-color: var(--control-edge); box-shadow: none; }
 .btn.ghost:hover { background: var(--bg-soft); color: var(--text); border-color: color-mix(in srgb, var(--primary) 30%, var(--line)); }
 .btn.soft { background-image: none; background: var(--primary-soft); color: var(--primary); box-shadow: none; }
 .btn.soft:hover { background: color-mix(in srgb, var(--primary) 16%, var(--card)); }
 .btn.danger { background-image: none; background: var(--danger); color: #fff; box-shadow: none; }
 .btn.danger:hover { filter: brightness(1.06); }
 .btn.danger-ghost { background-image: none; background: var(--danger-soft); color: var(--danger); box-shadow: none; }
-.btn.sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 9px; }
+.btn.sm { height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--control-r); }
 .btn.sm svg { width: 14px; height: 14px; }
-.btn.lg { height: 44px; padding: 0 22px; font-size: 14px; }
+.btn.lg { height: 44px; padding: 0 22px; font-size: 15px; border-radius: 10px; }
 .btn.block { width: 100%; }
 .link { color: var(--primary); cursor: pointer; font-weight: 700; }
 .link:hover { text-decoration: underline; }
@@ -509,14 +518,15 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 .field > label, .label { font-size: 12px; font-weight: 700; color: var(--text-2); }
 .req { color: var(--danger); margin-inline-start: 2px; }
 .input, .select, .textarea {
-  height: 40px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); color: var(--text); padding: 0 12px; font-size: 13px;
+  height: var(--control-h); border: 1px solid var(--control-edge); border-radius: var(--control-r);
+  background: var(--control-bg); color: var(--text); padding: 0 12px; font-size: 14px;
   outline: none; transition: border-color .16s, box-shadow .16s; width: 100%;
 }
 .input::placeholder, .textarea::placeholder { color: var(--sub); opacity: .75; }
 .textarea { height: auto; min-height: 78px; padding: 9px 12px; resize: vertical; line-height: 1.5; }
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--primary);
+  background: var(--card);
   box-shadow: var(--ring);
 }
 .input:disabled, .select:disabled { background: var(--bg-soft); color: var(--sub); }
@@ -565,9 +575,11 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 
 /* ───────────────────────────── 11) الشارات ───────────────────────────── */
 .badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2.5px 9px;
-  border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.55;
-  background: var(--bg-soft); color: var(--sub); white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-inline-size: 22px; block-size: 22px; padding: 0 8px;
+  border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: var(--glass-field); color: var(--text-2); white-space: nowrap;
   border: 1px solid transparent;
 }
 .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 28%, transparent); }
@@ -817,9 +829,10 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   background: var(--card); color: var(--text); padding: 12px 15px; border-radius: 14px;
   font-size: 13px; box-shadow: var(--shadow-lg); display: flex; gap: 9px; align-items: center;
   animation: slide .2s ease-out; max-width: 380px; border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--primary); border-radius: 12px;
 }
-.toast.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
-.toast.error { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+.toast.ok { border-inline-start-color: var(--ok); }
+.toast.error { border-inline-start-color: var(--danger); }
 @keyframes slide { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ───────────────────────────── 20) الترقيم ───────────────────────────── */
@@ -1147,8 +1160,8 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 .dock-inner {
   pointer-events: auto; display: flex; align-items: center; gap: 4px;
   padding: 6px; max-width: calc(100vw - 20px);
-  background: var(--card); border: 1px solid var(--line);
-  border-radius: 20px; box-shadow: var(--shadow-lg);
+  background: var(--glass-bar); border: 1px solid var(--glass-line);
+  border-radius: var(--dock-radius); box-shadow: var(--glass-shadow);
 }
 .dock-btn {
   position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -1159,7 +1172,7 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
 }
 .dock-btn svg { width: 20px; height: 20px; flex: none; }
 .dock-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.2; font-weight: 600; }
-.dock-btn:hover { background: var(--bg-soft); color: var(--text); }
+.dock-btn:hover { background: var(--glass-field); color: var(--text); }
 .dock-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 .dock-btn[aria-current='page'] { background: var(--primary-fill); color: #fff; }
 .dock-btn[aria-expanded='true'] { background: var(--primary-soft); color: var(--primary); }
@@ -1264,29 +1277,29 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
    One recipe for every surface so the whole app reads as one system. Navigation panels and dialogs are
    more opaque than content cards so text behind them never shows through. Inputs and menus stay solid. */
 :root {
-  --glass: rgba(255, 255, 255, .66);
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .42));
   --glass-strong: rgba(255, 255, 255, .90);
   --glass-line: rgba(255, 255, 255, .85);
-  --glass-edge: rgba(16, 24, 40, .07);
-  --glass-blur: blur(22px) saturate(160%);
-  --glass-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 30px -14px rgba(16, 24, 40, .22);
+  --glass-edge: rgba(16, 24, 40, .05);
+  --glass-blur: blur(32px) saturate(180%);
+  --glass-shadow: 0 16px 40px rgba(10, 50, 110, .16), inset 0 1px 0 rgba(255, 255, 255, .95);
   --glass-hover: rgba(255, 255, 255, .55);
 }
 :root[data-theme='dark'] {
-  --glass: rgba(22, 32, 50, .62);
-  --glass-strong: rgba(18, 27, 44, .92);
-  --glass-line: rgba(255, 255, 255, .10);
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+  --glass-strong: rgba(36, 36, 40, .92);
+  --glass-line: rgba(255, 255, 255, .16);
   --glass-edge: rgba(255, 255, 255, .06);
-  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -16px rgba(0, 0, 0, .7);
+  --glass-shadow: 0 16px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
   --glass-hover: rgba(255, 255, 255, .06);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --glass: rgba(22, 32, 50, .62);
-    --glass-strong: rgba(18, 27, 44, .92);
-    --glass-line: rgba(255, 255, 255, .10);
+    --glass: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+    --glass-strong: rgba(36, 36, 40, .92);
+    --glass-line: rgba(255, 255, 255, .16);
     --glass-edge: rgba(255, 255, 255, .06);
-    --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -16px rgba(0, 0, 0, .7);
+    --glass-shadow: 0 16px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
     --glass-hover: rgba(255, 255, 255, .06);
   }
 }
@@ -1304,7 +1317,7 @@ select option:focus { background-color: #0a63d1 !important; color: #ffffff !impo
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.app .card, .app .kpi, .modal { border-radius: 20px; }
+.app .card, .app .kpi, .modal { border-radius: var(--glass-radius); }
 /* Tables inside glass cards: transparent body, a quiet header band and soft row lines. */
 .app .card .table th { background: color-mix(in srgb, var(--card) 88%, transparent); }
 .app .card .table td { border-bottom-color: var(--glass-edge); }

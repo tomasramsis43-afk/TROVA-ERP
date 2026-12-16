@@ -6,18 +6,20 @@
 
 | Role | Family | Source |
 |---|---|---|
-| UI / Arabic + Latin | **Cairo** | self-hosted `public/fonts/ftc2/` |
-| Arabic fallback | **IBM Plex Sans Arabic** | self-hosted |
+| UI / Arabic, headings | **Almarai** (Trova Design System) | self-hosted `public/fonts/almarai/` (`app/almarai.css`) |
+| UI / English (`lang="en"`) | System UI (SF Pro, Segoe UI) | the platform |
 | Numerals / codes | **IBM Plex Mono** | self-hosted |
 | Mono fallback | **JetBrains Mono** | self-hosted |
 
 CSS tokens:
 ```css
---font-display: 'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+--font-ar: 'Almarai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+--font-en: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Almarai', sans-serif;
+--font-display: var(--font-ar); /* var(--font-en) when <html lang="en"> */
 --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
 ```
 
-Why Cairo: excellent Arabic shaping, strong Latin companion, wide weight range, screen-optimized at small sizes.
+Why Almarai: it is the Trova Design System typeface shared with Trova Hospital, so every Trova product reads the same; clean Arabic shapes at small sizes.
 
 ---
 
@@ -37,7 +39,7 @@ Why Cairo: excellent Arabic shaping, strong Latin companion, wide weight range, 
 
 Base body size in the app is **14px** (tables 13px, hints and badges at least 11.5px) to keep dense screens readable.
 
-Cairo is a variable font declared with `font-weight: 200 1000`, so every weight renders true. The files in `public/fonts/ftc2/` must be real WOFF2 (they start with the bytes `wOF2`) and stay outside the login redirect in `middleware.ts`; otherwise the browser silently falls back to a system font.
+Almarai ships four weights: 300, 400, 700 and 800. Weights 500 and 600 in the CSS render as 400 and 700. The files in `public/fonts/almarai/` must be real WOFF2 (they start with the bytes `wOF2`) and stay outside the login redirect in `middleware.ts`; otherwise the browser silently falls back to a system font. The older Cairo files in `public/fonts/ftc2/` are no longer used by the UI.
 
 ---
 

@@ -7,6 +7,7 @@ import { useApp } from '@/components/Providers';
 import { Button, Field, Input } from '@/components/ui';
 import { FilterColumn } from '@/components/login/FilterColumn';
 import { ParticleField } from '@/components/login/ParticleField';
+import { TrovaMark } from '@/components/TrovaMark';
 
 export default function LoginPage() {
   const { tr, lang, toggleLang } = useApp();
@@ -60,7 +61,7 @@ export default function LoginPage() {
       <section className="login-art">
         <div className="login-art-head">
           <div className="brand-mark" style={{ width: 42, height: 42, flexBasis: 42 }}>
-            <Icon name="chart" size={23} />
+            <TrovaMark size={40} light />
           </div>
           <div className="login-art-brand">
             TROVA ERP
@@ -89,7 +90,7 @@ export default function LoginPage() {
           <div className="login-enter">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
               <div className="brand-mark login-card-mark">
-                <Icon name="chart" size={20} />
+                <TrovaMark size={28} light />
               </div>
               <button type="button" className="btn ghost sm login-lang" onClick={toggleLang}>
                 <Icon name="globe" size={14} />

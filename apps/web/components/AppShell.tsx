@@ -9,6 +9,7 @@ import { Breadcrumbs, SearchInput } from './system';
 import { useApi, useDebounced, useMe, can } from '@/lib/hooks';
 import { initials } from '@/lib/format';
 import { ParticleField } from './login/ParticleField';
+import { TrovaMark } from './TrovaMark';
 
 interface NavItem {
   href: string;
@@ -332,7 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className={`sidebar${open ? ' open' : ''}`} id="app-menu" aria-label={tr('القائمة الكاملة', 'Full menu')}>
         <div className="side-brand">
           <div className="brand-mark">
-            <Icon name="chart" size={21} />
+            <TrovaMark size={34} />
           </div>
           <div>
             <div className="brand-text">{'TROVA ERP'}</div>

@@ -1,6 +1,6 @@
 # Visual Identity and UI Style Guide
 
-> The product name is **TROVA ERP** (selected by the owner on 2026-12-14). A logo or wordmark has not been designed yet and must not be invented by contributors.
+> The product name is **TROVA ERP** (selected by the owner on 2026-12-14). On 2026-12-16 the owner approved the shared **Trova Design System**: every Trova product except Trova IPTV uses the Trova Hospital look and the Trova "four petals" logo.
 
 ## 1. Visual direction
 
@@ -16,22 +16,24 @@ Three design qualities: **Precision · Calm · Clarity.**
 | Calm | generous whitespace, restrained accents, soft depth |
 | Confident | strong navigation hierarchy, decisive primary actions |
 | Modern | flat solid fills, hairline borders, consistent rounded corners, restrained surfaces |
-| Arabic-first | Cairo typography, correct RTL behavior throughout |
+| Arabic-first | Almarai typography, correct RTL behavior throughout |
 
 Avoid playful, neon, decorative, cluttered, or generic admin-template styling.
 
 ## 3. Existing visual system
 
-The current interface follows the owner's hospital application look: one blue accent on neutral surfaces, a light sidebar with a solid blue active item, hairline borders, and soft depth. Its wallpaper and glass backgrounds are intentionally not used.
+The interface follows the Trova Design System, taken from Trova Hospital: one blue accent, frosted glass surfaces over a calm blue wallpaper, a light sidebar drawer and a floating bottom dock with a solid blue active item, hairline borders, and soft depth.
 
 - Primary / accent: `#0A63D1` (dark theme text accent `#4DA3FF`); there is no second accent color
 - Light sidebar surface with a solid blue active item
-- Cairo typography and Arabic RTL support
+- Almarai typography for Arabic and headings (self-hosted in `public/fonts/almarai`), the system UI font for English, and Arabic RTL support
+- Glass panels: radius 18px, `--glass-blur` (32px, saturate 180%), `--glass-shadow`; controls 36px tall with radius 8px
+- The Trova four-petals mark (`components/TrovaMark.tsx`) in the sidebar header, login screen, favicon and PWA icons
 - Full light and dark theme support
 
 The CSS tokens in `apps/web/app/globals.css` are the implementation source of truth. Do not duplicate token values in page-level styles.
 
-The product name is TROVA ERP; write it exactly so. No logo or wordmark exists yet; any such identity decision must be explicitly confirmed by the repository owner before implementation.
+The product name is TROVA ERP; write it exactly so. The logo is the shared Trova four-petals mark; do not alter it or invent another mark. Any further identity decision must be explicitly confirmed by the repository owner before implementation.
 
 ## 4. Voice and tone (UI copy)
 

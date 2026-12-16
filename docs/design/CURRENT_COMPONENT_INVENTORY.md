@@ -15,7 +15,7 @@
 | Providers | `components/Providers.tsx` | Language, direction, theme, toasts, confirm dialogs |
 | Feature pages | `components/ResourcePage.tsx`, `InvoicePage.tsx`, `OrdersPage.tsx`, `PartyPage.tsx`, `hr/` (HR pages, one file per route), `ProductPicker.tsx`, `VisitsTab.tsx`, `PrintTemplates.tsx` | Large, page-specific compositions |
 | Tokens / CSS | `app/globals.css` | Single stylesheet, semantic classes + utilities |
-| Fonts | `app/fonts.css` | Self-hosted Cairo etc. |
+| Fonts | `app/almarai.css`, `app/fonts.css` | Self-hosted Almarai (UI) and IBM Plex Mono (codes) |
 
 **No third-party UI kit.** All components are owned by the repo. This is an advantage for a premium, consistent identity — and a responsibility to avoid drift.
 
