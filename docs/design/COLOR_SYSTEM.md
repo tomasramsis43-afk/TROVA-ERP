@@ -6,7 +6,7 @@
 
 ## 1. Core palette
 
-The palette is a single blue accent on neutral surfaces, with status colors. It follows the visual system of the owner's hospital application (colors, sidebar and screen look). The hospital application's wallpaper and glass backgrounds are **not** part of this palette; the page and login backgrounds keep their own styling.
+The palette is a single blue accent on neutral surfaces, with status colors. It is the Trova Design System, taken from Trova Hospital: the same colors, light sidebar, glass surfaces (`--glass*` tokens, radius 18px) and the radial-blue page wallpaper (`--wallpaper`, light and dark).
 
 ### Light
 
